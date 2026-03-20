@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>shambhavi sinha.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #e9e9e9;
+      background-image: radial-gradient(circle, rgba(0,0,0,0.18) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 85% 85% at 50% 50%, transparent 42%, rgba(0,0,0,0.2) 100%);
+      z-index: 50;
+    }
+
+    .canvas-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene {
+      position: relative;
+      width: 1400px;
+      height: 875px;
+      transform-origin: center center;
+    }
+
+    .tagline {
+      position: absolute;
+      top: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 15px;
+      font-weight: 300;
+      color: #222;
+      white-space: nowrap;
+      z-index: 20;
+      letter-spacing: 0.01em;
+    }
+    .tagline a {
+      color: #1a0dab;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .tagline a:hover { text-decoration: none; }
+
+    .name {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -54%);
+      font-family: 'Instrument Serif', serif;
+      font-size: 64px;
+      font-weight: 400;
+      color: #111;
+      z-index: 20;
+      white-space: nowrap;
+      pointer-events: none;
+      letter-spacing: -0.01em;
+    }
+
+    .obj {
+      position: absolute;
+      cursor: pointer;
+      z-index: 5;
+      user-select: none;
+      animation: floatBob var(--dur, 5s) ease-in-out var(--delay, 0s) infinite;
+      will-change: transform;
+    }
+
+    .obj img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      filter: grayscale(100%);
+      transition: filter 0.3s ease, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    .obj:hover { z-index: 30; }
+    .obj:hover img {
+      filter: grayscale(0%);
+      transform: scale(1.1);
+    }
+
+    @keyframes floatBob {
+      0%, 100% { translate: 0 0px; }
+      50%       { translate: 0 -6px; }
+    }
+
+    .obj.popping img {
+      animation: clickPop 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes clickPop {
+      0%   { transform: scale(1.1); }
+      35%  { transform: scale(0.88); }
+      65%  { transform: scale(1.14); }
+      100% { transform: scale(1.0); }
+    }
+
+    #tip {
+      position: fixed;
+      background: #111;
+      color: #f0f0f0;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 3px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s;
+      z-index: 999;
+      white-space: nowrap;
+      text-transform: lowercase;
+    }
+    #tip.on { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="canvas-wrap">
+  <div class="scene" id="scene">
+    <p class="tagline">choose a path, or see <a href="#">all worlds</a>.</p>
+    <h1 class="name">shambhavi sinha.</h1>
+    <div class="obj" id="obj-dove"
+         style="left:77px;top:55px;width:173px;height:188px;--dur:5.2s;--delay:0.0s;"
+         data-label="writing" data-link="#">
+      <img src="layers/dove.png" alt="writing" draggable="false">
+    </div>
+    <div class="obj" id="obj-playcard"
+         style="left:325px;top:88px;width:257px;height:295px;--dur:4.8s;--delay:0.5s;"
+         data-label="chance" data-link="#">
+      <img src="layers/playcard.png" alt="chance" draggable="false">
+    </div>
+    <div class="obj" id="obj-miffy"
+         style="left:650px;top:135px;width:134px;height:200px;--dur:6.1s;--delay:1.1s;"
+         data-label="stories" data-link="#">
+      <img src="layers/miffy.png" alt="stories" draggable="false">
+    </div>
+    <div class="obj" id="obj-telephone"
+         style="left:924px;top:118px;width:139px;height:105px;--dur:4.5s;--delay:0.3s;"
+         data-label="contact" data-link="#">
+      <img src="layers/telephone.png" alt="contact" draggable="false">
+    </div>
+    <div class="obj" id="obj-book"
+         style="left:1149px;top:118px;width:189px;height:152px;--dur:5.5s;--delay:0.8s;"
+         data-label="thoughts" data-link="#">
+      <img src="layers/book.png" alt="thoughts" draggable="false">
+    </div>
+    <div class="obj" id="obj-star"
+         style="left:106px;top:314px;width:106px;height:178px;--dur:7.0s;--delay:1.4s;"
+         data-label="about" data-link="#">
+      <img src="layers/star.png" alt="about" draggable="false">
+    </div>
+    <div class="obj" id="obj-cats"
+         style="left:370px;top:302px;width:565px;height:266px;--dur:5.0s;--delay:2.0s;"
+         data-label="curiosities" data-link="#">
+      <img src="layers/cats.png" alt="curiosities" draggable="false">
+    </div>
+    <div class="obj" id="obj-camera"
+         style="left:1165px;top:330px;width:156px;height:122px;--dur:4.2s;--delay:0.4s;"
+         data-label="photos" data-link="#">
+      <img src="layers/camera.png" alt="photos" draggable="false">
+    </div>
+    <div class="obj" id="obj-planeticket"
+         style="left:894px;top:440px;width:270px;height:203px;--dur:5.3s;--delay:1.2s;"
+         data-label="travel" data-link="#">
+      <img src="layers/planeticket.png" alt="travel" draggable="false">
+    </div>
+    <div class="obj" id="obj-typewriter"
+         style="left:134px;top:554px;width:137px;height:160px;--dur:5.8s;--delay:0.9s;"
+         data-label="words" data-link="#">
+      <img src="layers/typewriter.png" alt="words" draggable="false">
+    </div>
+    <div class="obj" id="obj-clock"
+         style="left:562px;top:532px;width:265px;height:234px;--dur:4.7s;--delay:0.2s;"
+         data-label="time" data-link="#">
+      <img src="layers/clock.png" alt="time" draggable="false">
+    </div>
+    <div class="obj" id="obj-headphones"
+         style="left:1159px;top:582px;width:144px;height:172px;--dur:4.9s;--delay:0.7s;"
+         data-label="music" data-link="#">
+      <img src="layers/headphones.png" alt="music" draggable="false">
+    </div>
+    <div class="obj" id="obj-8ball"
+         style="left:288px;top:722px;width:91px;height:94px;--dur:6.2s;--delay:1.5s;"
+         data-label="mystery" data-link="#">
+      <img src="layers/8ball.png" alt="mystery" draggable="false">
+    </div>
+    <div class="obj" id="obj-cherry"
+         style="left:948px;top:687px;width:110px;height:125px;--dur:5.6s;--delay:0.5s;"
+         data-label="sweet things" data-link="#">
+      <img src="layers/cherry.png" alt="sweet things" draggable="false">
+    </div>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<script>
+  function scaleScene() {
+    const scene = document.getElementById('scene');
+    const scale = Math.min(window.innerWidth / 1400, window.innerHeight / 875, 1.2);
+    scene.style.transform = `scale(${scale})`;
+  }
+  scaleScene();
+  window.addEventListener('resize', scaleScene);
+
+  const tip = document.getElementById('tip');
+
+  document.querySelectorAll('.obj').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      tip.textContent = el.dataset.label;
+      tip.classList.add('on');
+      moveTip(e);
+    });
+    el.addEventListener('mousemove', moveTip);
+    el.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    el.addEventListener('click', () => {
+      el.classList.remove('popping');
+      void el.offsetWidth;
+      el.classList.add('popping');
+      el.addEventListener('animationend', () => el.classList.remove('popping'), { once: true });
+    });
+  });
+
+  function moveTip(e) {
+    tip.style.left = (e.clientX + 14) + 'px';
+    tip.style.top  = (e.clientY - 32) + 'px';
+  }
+
+  let ticking = false;
+  document.addEventListener('mousemove', e => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const dx = (e.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+      const dy = (e.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+      document.querySelectorAll('.obj').forEach((el, i) => {
+        const d = 0.4 + (i % 5) * 0.3;
+        el.style.translate = `${dx * d * 6}px ${dy * d * 4}px`;
+      });
+      ticking = false;
+    });
+  });
+</script>
+</body>
+</html>
