@@ -1,0 +1,32 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { homeObjects } from "../data/worlds";
+---
+<BaseLayout title="shambhavi sinha." bodyClass="home-body">
+  <section class="hero" id="top">
+    <div class="canvas-wrap">
+      <div class="scene" id="scene">
+        <p class="tagline">choose a path, or see <a href="/worlds">all worlds</a>.</p>
+        <h1 class="name">shambhavi sinha.</h1>
+
+        {
+          homeObjects.map((object) => (
+            <a
+              class="obj"
+              id={`obj-${object.slug}`}
+              href={`/pages/${object.slug}`}
+              style={object.style}
+              data-label={object.label}
+            >
+              <img src={`/layers/${object.image}`} alt={object.label} draggable="false" />
+            </a>
+          ))
+        }
+
+      </div>
+    </div>
+  </section>
+
+  <div id="tip"></div>
+  <script is:inline src="/scripts/home.js"></script>
+</BaseLayout>

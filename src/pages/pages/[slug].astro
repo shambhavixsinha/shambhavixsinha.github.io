@@ -1,0 +1,175 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { worlds } from "../../data/worlds";
+
+export function getStaticPaths() {
+  return worlds.map((world, index) => ({
+    params: { slug: world.slug },
+    props: {
+      world,
+      nextWorld: worlds[(index + 1) % worlds.length]
+    }
+  }));
+}
+
+const { world, nextWorld } = Astro.props;
+---
+<BaseLayout title={`${world.slug}. shambhavi sinha.`} bodyClass="page-body">
+  <main class="page-shell">
+      <header class="page-header">
+        <a class="back-link" href="/">Back to homepage</a>
+        <p class="page-kicker">{world.kicker}</p>
+        <h1 class="page-title">{world.heroTitle}</h1>
+        <p class="page-lede">{world.lede}</p>
+        <div class="page-meta">
+          {world.meta.map((item: string) => <span>{item}</span>)}
+        </div>
+      </header>
+
+      {
+        world.special === "chance-postcards" && (
+          <section class="postcards-section">
+            <article class="panel postcard-board-panel postcard-board-primary postcard-board-hero">
+              <div class="postcard-board-head postcard-board-head-centered">
+                <div>
+                  <span class="panel-label">Postcards</span>
+                  <p>Swipe or slide through browser-saved notes plus a few seeded cards inspired by the original feature.</p>
+                </div>
+                <div class="postcard-carousel-controls">
+                  <button type="button" class="secondary-button postcard-nav" id="postcards-prev" aria-label="View previous postcards">Previous</button>
+                  <button type="button" class="secondary-button postcard-nav" id="postcards-next" aria-label="View next postcards">Next</button>
+                </div>
+              </div>
+              <div class="postcards-board postcards-board-hero" id="postcards-board"></div>
+            </article>
+
+            <div class="postcards-layout">
+              <article class="panel postcard-form-panel">
+                <span class="panel-label">Send a Postcard</span>
+                <form class="postcard-form" id="postcard-form">
+                  <label>
+                    <span>Your name</span>
+                    <input type="text" name="author" maxlength="40" placeholder="Shambhavi, a friend, a passing traveler" required />
+                  </label>
+                  <label>
+                    <span>From</span>
+                    <input type="text" name="country" maxlength="40" placeholder="New York, Delhi, the internet, a train ride" />
+                  </label>
+                  <label>
+                    <span>Website</span>
+                    <input type="url" name="websiteUrl" maxlength="120" placeholder="https://your-site.com" />
+                  </label>
+                  <label>
+                    <span>Message</span>
+                    <textarea name="body" rows="6" maxlength="280" placeholder="What are you thinking? What did you notice? What would you send on the back of a postcard?" required></textarea>
+                  </label>
+                  <div class="postcard-form-actions">
+                    <button type="submit" class="action-button">Send postcard</button>
+                    <button type="button" class="secondary-button" id="shuffle-postcards">Shuffle stack</button>
+                  </div>
+                  <p class="form-note" id="postcard-feedback">A few seeded postcards are already waiting below.</p>
+                </form>
+              </article>
+
+              <div class="stack postcards-board-stack">
+                {
+                  world.introPanels.map((panel) => (
+                    <article class="panel">
+                      <span class="panel-label">{panel.label}</span>
+                      {panel.title && <h2>{panel.title}</h2>}
+                      {panel.text && <p>{panel.text}</p>}
+                      {panel.items && (
+                        <ul class="editorial-list">
+                          {panel.items.map((item) => (
+                            <li>
+                              <strong>{item.title}</strong>
+                              {item.text}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))
+                }
+                {
+                  world.sidePanels.map((panel) => (
+                    <article class="panel">
+                      <span class="panel-label">{panel.label}</span>
+                      {panel.title && <h3>{panel.title}</h3>}
+                      {panel.text && <p>{panel.text}</p>}
+                      {panel.items && (
+                        <ul class="glance-list">
+                          {panel.items.map((item) => (
+                            <li>
+                              <strong>{item.title}</strong>
+                              {item.text}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))
+                }
+              </div>
+            </div>
+          </section>
+        )
+      }
+
+      {
+        world.special !== "chance-postcards" && (
+          <section class="page-grid">
+            <div class="stack">
+              {
+                world.introPanels.map((panel) => (
+                  <article class="panel">
+                    <span class="panel-label">{panel.label}</span>
+                    {panel.title && <h2>{panel.title}</h2>}
+                    {panel.text && <p>{panel.text}</p>}
+                    {panel.items && (
+                      <ul class="editorial-list">
+                        {panel.items.map((item) => (
+                          <li>
+                            <strong>{item.title}</strong>
+                            {item.text}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))
+              }
+            </div>
+            <aside class="stack">
+              {
+                world.sidePanels.map((panel) => (
+                  <article class="panel">
+                    <span class="panel-label">{panel.label}</span>
+                    {panel.title && <h3>{panel.title}</h3>}
+                    {panel.text && <p>{panel.text}</p>}
+                    {panel.items && (
+                      <ul class="glance-list">
+                        {panel.items.map((item) => (
+                          <li>
+                            <strong>{item.title}</strong>
+                            {item.text}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))
+              }
+            </aside>
+          </section>
+        )
+      }
+
+      <nav class="section-nav">
+        <a href={`/pages/${nextWorld.slug}`}>Next: {nextWorld.title}</a>
+        <a href="/worlds">All worlds</a>
+      </nav>
+  </main>
+
+  {world.special === "chance-postcards" && <script is:inline src="/scripts/chance-postcards.js"></script>}
+</BaseLayout>

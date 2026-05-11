@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { worlds } from "../data/worlds";
+---
+<BaseLayout title="all worlds. shambhavi sinha." bodyClass="page-body">
+  <main class="page-shell">
+    <header class="page-header">
+      <a class="back-link" href="/">Back to homepage</a>
+      <p class="page-kicker">All Worlds</p>
+      <h1 class="page-title">A proper site map for the collage.</h1>
+      <p class="page-lede">Every object on the homepage has its own page. This hub keeps the navigation clear while letting the homepage stay playful and image-led.</p>
+    </header>
+
+    <section class="worlds-grid">
+      {
+        worlds.map((world) => (
+          <a class="world-link-card" href={`/pages/${world.slug}`}>
+            <span>{world.objectLabel}</span>
+            <strong>{world.title}</strong>
+            <p>{world.lede}</p>
+          </a>
+        ))
+      }
+    </section>
+  </main>
+</BaseLayout>
