@@ -184,6 +184,18 @@ function buildWavySvg() {
   `;
 }
 
+function getMessageSize(body) {
+  const bodyLength = body.length;
+  const lineBreaks = body.split("\n").length - 1;
+
+  if (bodyLength > 240 || lineBreaks > 5) return "15px";
+  if (bodyLength > 190 || lineBreaks > 4) return "16px";
+  if (bodyLength > 140 || lineBreaks > 3) return "17px";
+  if (bodyLength > 90 || lineBreaks > 2) return "18px";
+  if (bodyLength > 45 || lineBreaks > 0) return "19px";
+  return "20px";
+}
+
 function renderBoard() {
   const userPostcards = readUserPostcards();
   const postcards = [...userPostcards, ...seededPostcards].map(normalizePostcard);
@@ -199,14 +211,7 @@ function renderBoard() {
     const card = document.createElement("article");
     const rotation = Math.floor(Math.random() * 5) - 2;
     const hoverRotation = rotation > 0 ? rotation + 1 : rotation - 1;
-    const bodyLength = postcard.body.length;
-    const lineBreaks = postcard.body.split("\n").length - 1;
-    const messageSize =
-      bodyLength > 240 || lineBreaks > 5 ? "15px" :
-      bodyLength > 190 || lineBreaks > 4 ? "17px" :
-      bodyLength > 140 || lineBreaks > 3 ? "19px" :
-      bodyLength > 90 ? "22px" :
-      "25px";
+    const messageSize = getMessageSize(postcard.body);
     const stampId = `postmark-${index}-${postcard.author.replace(/[^a-z0-9]/gi, "").toLowerCase()}`;
     const websiteUrl = safeUrl(postcard.websiteUrl);
 

@@ -5,6 +5,50 @@ export type Panel = {
   items?: { title: string; text: string }[];
 };
 
+export type SubstackFeedConfig = {
+  feedUrl?: string;
+  publicationUrl?: string;
+  publicationName?: string;
+  intro?: string;
+  limit?: number;
+};
+
+export type SpotifyShelfItem = {
+  url: string;
+  note?: string;
+};
+
+export type SpotifyShelfConfig = {
+  items: SpotifyShelfItem[];
+};
+
+export type PhotoAlbum = {
+  title: string;
+  note: string;
+  year?: string;
+  images: string[];
+};
+
+export type TravelCityNote = {
+  city: string;
+  blurb: string;
+  spots: string[];
+};
+
+export type ReadingLogEntry = {
+  title: string;
+  byline?: string;
+  note?: string;
+  source?: string;
+  url?: string;
+  loggedOn?: string;
+};
+
+export type ReadingLog = {
+  books: ReadingLogEntry[];
+  articles: ReadingLogEntry[];
+};
+
 export type World = {
   slug: string;
   title: string;
@@ -15,11 +59,17 @@ export type World = {
   meta: string[];
   introPanels: Panel[];
   sidePanels: Panel[];
-  special?: "chance-postcards";
+  special?: "about-profile" | "chance-postcards" | "substack-feed" | "spotify-shelf" | "travel-scrapbook" | "photo-film" | "reading-log";
+  substackFeed?: SubstackFeedConfig;
+  spotifyShelf?: SpotifyShelfConfig;
+  photoAlbums?: PhotoAlbum[];
+  travelNotes?: TravelCityNote[];
+  travelNotesDocumentId?: string;
+  readingLog?: ReadingLog;
 };
 
 export const homeObjects = [
-  { slug: "writing", label: "writing", image: "dove.png", style: "left:5.5%;top:6.2857%;width:12.3571%;height:21.4857%;--dur:5.2s;--delay:0.0s;" },
+  { slug: "writing", label: "postcards", image: "dove.png", style: "left:5.5%;top:6.2857%;width:12.3571%;height:21.4857%;--dur:5.2s;--delay:0.0s;" },
   { slug: "chance", label: "chance", image: "playcard.png", style: "left:23.2143%;top:10.0571%;width:18.3571%;height:33.7143%;--dur:4.8s;--delay:0.5s;" },
   { slug: "stories", label: "stories", image: "miffy.png", style: "left:46.4286%;top:15.4286%;width:9.5714%;height:22.8571%;--dur:6.1s;--delay:1.1s;" },
   { slug: "contact", label: "contact", image: "telephone.png", style: "left:66%;top:13.4857%;width:9.9286%;height:12%;--dur:4.5s;--delay:0.3s;" },
@@ -40,43 +90,30 @@ export const worlds: World[] = [
     slug: "about",
     title: "About",
     objectLabel: "star",
-    kicker: "Star / About",
-    heroTitle: "A compact portrait of the person behind the collage.",
-    lede: "This page can ground the whole website: who you are, the kind of work you care about, and the themes that connect everything else.",
-    meta: ["bio", "values", "current focus"],
+    kicker: "Personal / About",
+    heroTitle: "About Shambhavi Sinha",
+    lede: "A small, changing index of what I notice, make, and want to keep close.",
+    meta: [],
     introPanels: [
-      { label: "Overview", title: "Introduce yourself without flattening everything into a resume.", text: "Use this space for a short first-person introduction that feels warm, specific, and alive. It can mention what you study or make, the mediums you return to, and the questions that keep pulling you forward." },
-      { label: "Could Include", items: [
-        { title: "Current direction", text: "A sentence about what you are building or exploring right now." },
-        { title: "Past threads", text: "A few recurring interests that show continuity across projects." },
-        { title: "Future hopes", text: "The kinds of opportunities, roles, or collaborations you want more of." }
-      ] }
+      { label: "This site", title: "A place for the things I keep returning to.", text: "Photographs, writing, music, books, travel notes, and the smaller curiosities that do not always fit somewhere else." },
+      { label: "In progress", title: "More archive than résumé.", text: "It is allowed to shift as I do: a place for ideas in motion, small observations, and work still taking shape." }
     ],
-    sidePanels: [
-      { label: "At a Glance", items: [
-        { title: "Based in", text: "Your city, school, or current orbit." },
-        { title: "Working with", text: "Writing, design, research, code, archives, or image-making." },
-        { title: "Drawn to", text: "Projects with narrative, texture, and thoughtfulness." }
-      ] }
-    ]
+    sidePanels: [{ label: "A note", text: "The useful version of an about page is never quite finished." }],
+    special: "about-profile"
   },
   {
     slug: "writing",
-    title: "Writing",
+    title: "Postcards",
     objectLabel: "dove",
-    kicker: "Dove / Writing",
-    heroTitle: "A room for essays, longer pieces, and considered language.",
-    lede: "Use this page for finished writing: pieces that deserve a clear entry point, short summaries, and maybe links out to publications or PDFs.",
-    meta: ["essays", "longform", "selected work"],
+    kicker: "Dove / Postcards",
+    heroTitle: "Leave a note that feels like it traveled here.",
+    lede: "A small guestbook for passing thoughts, small sightings, and notes from wherever you are.",
+    meta: ["guestbook", "notes", "small observations"],
     introPanels: [
-      { label: "Featured", title: "Lead with one piece that feels most like you.", text: "A featured essay section can include a title, a short pull line, and a link to read the full piece. If you publish elsewhere, this becomes the most useful bridge between the site and your wider writing life." },
-      { label: "Archive Shape", items: [
-        { title: "Published work", text: "Links to magazines, blogs, journals, or newsletters." },
-        { title: "Personal essays", text: "Original pieces hosted directly on the site." },
-        { title: "Process notes", text: "Occasional writing about how a piece came together." }
-      ] }
+      { label: "A note", title: "A few words are enough.", text: "Tell me what you are thinking, where you are visiting from, or what small thing followed you here today." }
     ],
-    sidePanels: [{ label: "Suggested Tone", text: "Editorial, thoughtful, and calm. Let the writing itself do the work without crowding the page." }]
+    sidePanels: [{ label: "How it works", text: "Postcards are saved in this browser, so the stack stays with you on this device." }],
+    special: "chance-postcards"
   },
   {
     slug: "words",
@@ -94,7 +131,14 @@ export const worlds: World[] = [
         { title: "Favorite lines", text: "A quick way to archive language that keeps returning." }
       ] }
     ],
-    sidePanels: [{ label: "How to Use It", text: "This page works best when it feels alive, not over-curated." }]
+    sidePanels: [{ label: "How to Use It", text: "This page works best when it feels alive, not over-curated." }],
+    special: "substack-feed",
+    substackFeed: {
+      feedUrl: import.meta.env.PUBLIC_SUBSTACK_FEED_URL || "https://shambhavisinha.substack.com/feed",
+      publicationUrl: import.meta.env.PUBLIC_SUBSTACK_PUBLICATION_URL || "https://shambhavisinha.substack.com/archive",
+      publicationName: import.meta.env.PUBLIC_SUBSTACK_PUBLICATION_NAME || "Shambhavi Sinha on Substack",
+      intro: "Recent posts from Substack live here automatically, so this shelf can keep itself moving."
+    }
   },
   {
     slug: "thoughts",
@@ -117,18 +161,45 @@ export const worlds: World[] = [
     slug: "stories",
     title: "Stories",
     objectLabel: "miffy",
-    kicker: "Miffy / Stories",
-    heroTitle: "Narrative posts, case studies, and scenes with a point of view.",
-    lede: "This page can hold personal stories and project stories together, as long as both are shaped by attention to scene and detail.",
-    meta: ["narrative", "case studies", "memory"],
-    introPanels: [
-      { label: "Story Shapes", items: [
-        { title: "Small memory", text: "A single moment, object, or conversation." },
-        { title: "Project story", text: "How something came together, with texture instead of a dry timeline." },
-        { title: "Travel scene", text: "A place rendered through a short narrative lens." }
-      ] }
-    ],
-    sidePanels: [{ label: "Why This Page Exists", text: "It makes space for voice. Not everything has to read like a portfolio entry or a publication clip." }]
+    kicker: "Miffy / Reading Log",
+    heroTitle: "Books, articles, and notes worth keeping.",
+    lede: "A personal index of things I have read, want to return to, or am still carrying around.",
+    meta: ["books", "articles", "reading notes"],
+    introPanels: [],
+    sidePanels: [],
+    special: "reading-log",
+    readingLog: {
+      books: [
+        {
+          title: "White Nights",
+          byline: "Fyodor Dostoevsky"
+        },
+        {
+          title: "The Metamorphosis",
+          byline: "Franz Kafka"
+        }
+      ],
+      articles: [
+        {
+          title: "The Mission to Save Claude Monet’s Gardens at Giverny",
+          byline: "Kelly Crow",
+          source: "The Wall Street Journal",
+          url: "https://www.wsj.com/style/design/monet-giverny-gardens-france-preservation-17dcd1a8"
+        },
+        {
+          title: "Join the dirtyverse: Desktop was the place",
+          byline: "Patrick McKemey",
+          source: "Dirt",
+          url: "https://dirt.fyi/article/2024/01/desktop-was-the-place"
+        },
+        {
+          title: "The Unnerving Future of A.I.-Fueled Video Games",
+          byline: "Zachary Small",
+          source: "The New York Times",
+          url: "https://www.nytimes.com/2025/07/28/arts/video-games-artificial-intelligence.html"
+        }
+      ]
+    }
   },
   {
     slug: "photos",
@@ -145,7 +216,64 @@ export const worlds: World[] = [
         { title: "Captions", text: "Brief notes that expand what the image is doing." }
       ] }
     ],
-    sidePanels: [{ label: "Next Step", text: "When you have real images ready, we can turn this into a thumbnail grid with a lightbox." }]
+    sidePanels: [{ label: "Next Step", text: "When you have real images ready, we can turn this into a thumbnail grid with a lightbox." }],
+    special: "photo-film",
+    photoAlbums: [
+      {
+        title: "Blue Hour",
+        note: "soft light, city edges, and the in-between",
+        year: "2026",
+        images: [
+          "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        title: "Weekend Roll",
+        note: "small errands, glances, and accidental symmetry",
+        year: "2026",
+        images: [
+          "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        title: "After Rain",
+        note: "pavement reflections and washed-out color",
+        year: "2025",
+        images: [
+          "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1519904981063-b0cf448d479e?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        title: "Rooms I Remember",
+        note: "quiet interiors and things left on tables",
+        year: "2025",
+        images: [
+          "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        title: "Passing Windows",
+        note: "trains, storefronts, and brief frames",
+        year: "2024",
+        images: [
+          "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=900&q=80"
+        ]
+      }
+    ]
   },
   {
     slug: "music",
@@ -154,7 +282,7 @@ export const worlds: World[] = [
     kicker: "Headphones / Music",
     heroTitle: "Playlists, albums on repeat, and songs attached to memory.",
     lede: "This room can stay small and personal. It does not need to be a formal reviews page to feel worth visiting.",
-    meta: ["playlists", "listening notes", "soundtrack"],
+    meta: [],
     introPanels: [
       { label: "Possible Posts", items: [
         { title: "Monthly playlist", text: "A recurring mix with a short paragraph about its mood." },
@@ -162,7 +290,19 @@ export const worlds: World[] = [
         { title: "Seasonal listening", text: "Albums that define a certain stretch of time." }
       ] }
     ],
-    sidePanels: [{ label: "Future Upgrade", text: "Streaming embeds can slot into this layout later without changing the page structure." }]
+    sidePanels: [{ label: "Future Upgrade", text: "Streaming embeds can slot into this layout later without changing the page structure." }],
+    special: "spotify-shelf",
+    spotifyShelf: {
+      items: [
+        { url: "https://open.spotify.com/playlist/7HC3Cuxw5RktlZLYjDMqpS" },
+        { url: "https://open.spotify.com/album/4p2TF9dDlk023Nb8S9DpUQ" },
+        { url: "https://open.spotify.com/album/64AUWuw7LstVHT40CmFVg4" },
+        { url: "https://open.spotify.com/album/1WoAX2N12cLcNMxU5nll8o?si=f43ff528194d43e8" },
+        { url: "https://open.spotify.com/album/5tTmosmyV33wCiwniZc4Qs?si=a14944efc2804379" },
+        { url: "https://open.spotify.com/playlist/4iRrFjbLhawpijAH6Surhw?si=07911d2fe745456d" },
+        { url: "https://open.spotify.com/playlist/2A8QoqzhiFnkgHgiIv6g8h?si=2c4a7bb6383a439e" }
+      ]
+    }
   },
   {
     slug: "travel",
@@ -179,7 +319,26 @@ export const worlds: World[] = [
         { title: "Postcards", text: "Short dispatches that feel written in motion." }
       ] }
     ],
-    sidePanels: [{ label: "Mood", text: "Less tourism guide, more memory archive with useful edges." }]
+    sidePanels: [{ label: "Mood", text: "Less tourism guide, more memory archive with useful edges." }],
+    travelNotesDocumentId: "1Cl-T-v93NF3JQHsepdGCWB3IFJELt7jOzN8uURIiSDk",
+    travelNotes: [
+      {
+        city: "Boston",
+        blurb: "Notes from Boston feel best when they hold both brick-and-river calm and the small academic corners that make the city feel quietly alive.",
+        spots: ["bookstores worth ducking into", "museum afternoons", "walks along the Charles"]
+      },
+      {
+        city: "New York",
+        blurb: "Notes from New York can stay quick and observant: a train ride, a late meal, a storefront, the feeling of always arriving mid-sentence.",
+        spots: ["subway overheard lines", "late-night food stops", "favorite downtown walks"]
+      },
+      {
+        city: "Delhi",
+        blurb: "Notes from Delhi can carry heat, family, motion, and memory all at once, with enough room for both everyday routines and sudden vivid details.",
+        spots: ["markets and small stalls", "winter sunlight", "streets that feel familiar on sight"]
+      }
+    ],
+    special: "travel-scrapbook"
   },
   {
     slug: "curiosities",
@@ -205,21 +364,18 @@ export const worlds: World[] = [
     objectLabel: "playcard",
     kicker: "Playcard / Chance",
     heroTitle: "Prompt-led work, games, and experiments shaped by luck.",
-    lede: "A proper place for the work that starts with a rule, a draw, a dare, or an accident instead of a detailed plan. The postcard feature from the other site lives here now as a playful way to let visitors talk back.",
-    meta: ["prompts", "randomness", "experiments", "postcards"],
+    lede: "A proper place for the work that starts with a rule, a draw, a dare, or an accident instead of a detailed plan.",
+    meta: ["prompts", "randomness", "experiments"],
     introPanels: [
-      { label: "Postcard Prompt", title: "Leave a note that feels like it traveled here.", text: "This website is mostly me talking. This postcard gives you a chance to talk back, even just for a line. Tell me what you are thinking, where you are visiting from, or what small thing followed you here today." },
-      { label: "Could Also Become", items: [
+      { label: "Could Become", items: [
         { title: "Prompt archive", text: "Challenges or exercises you return to repeatedly." },
         { title: "Constraint projects", text: "Things made with intentional rules or limitations." },
         { title: "Games of chance", text: "Interactive ideas based on shuffle, draw, or spin mechanics." }
       ] }
     ],
     sidePanels: [
-      { label: "How This Version Works", text: "Postcards you add here are saved in your browser on this device, so the page stays fully static and GitHub Pages-friendly while still feeling interactive." },
-      { label: "Good Next Step", text: "If you want later, I can turn this into a real guestbook with shared submissions, moderation, and a persistent backend." }
-    ],
-    special: "chance-postcards"
+      { label: "Starting Point", text: "Start with a rule, a draw, or an accident and see what happens next." }
+    ]
   },
   {
     slug: "time",
@@ -260,17 +416,22 @@ export const worlds: World[] = [
     title: "Contact",
     objectLabel: "telephone",
     kicker: "Telephone / Contact",
-    heroTitle: "A clear invitation to collaborate, commission, or just say hello.",
+    heroTitle: "Say hi & let's work together!",
     lede: "Instead of burying this in a footer, this gives contact its own room and makes the call to action feel intentional.",
     meta: ["email", "links", "availability"],
     introPanels: [
-      { label: "What to Place Here", items: [
-        { title: "Email", text: "Your main address for professional and personal outreach." },
-        { title: "Elsewhere", text: "Links to social, GitHub, LinkedIn, or portfolio platforms." },
-        { title: "Availability", text: "A sentence about what kinds of work or conversations you are open to." }
+      { label: "Reach Out", items: [
+        { title: "Call", text: "919xxxxxx" },
+        { title: "Email", text: "shambhavisinha@sh.com" },
+        { title: "Visit", text: "121 whimsy dr" }
       ] }
     ],
-    sidePanels: [{ label: "Good Closing Line", text: "Something warm and direct, so reaching out feels easy rather than formal." }]
+    sidePanels: [
+      { label: "Elsewhere", items: [
+        { title: "Follow", text: "linkedin instagram" },
+        { title: "Availability", text: "Open to thoughtful conversations, collaborations, and new projects." }
+      ] }
+    ]
   },
   {
     slug: "sweet-things",

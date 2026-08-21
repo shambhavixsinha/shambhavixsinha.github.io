@@ -486,9 +486,9 @@ a {
 
 .postcards-layout {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 760px);
+  grid-template-columns: minmax(280px, 360px) minmax(0, 760px);
   gap: 20px;
-  max-width: 1160px;
+  width: min(100%, 1160px);
   margin: 0 auto;
   justify-content: center;
   align-items: start;
@@ -576,14 +576,15 @@ a {
 }
 
 .postcard-board-primary {
-  max-width: 1120px;
+  width: min(100%, 1240px);
   margin: 0 auto;
 }
 
 .postcard-board-hero {
-  max-width: 1660px;
-  padding: 34px 34px 30px;
+  width: min(100%, 1560px);
+  padding: 36px 42px 32px;
   border-radius: 40px;
+  overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255,255,255,0.88), rgba(255,255,255,0.66)),
     radial-gradient(circle at top left, rgba(255,255,255,0.78), rgba(255,255,255,0.2));
@@ -615,13 +616,18 @@ a {
 }
 
 .postcard-board-head-centered {
-  justify-content: space-between;
+  justify-content: center;
+  flex-wrap: wrap;
   text-align: center;
 }
 
 .postcard-board-hero .postcard-board-head {
-  max-width: 1460px;
-  margin: 0 auto 20px;
+  width: min(100%, 1420px);
+  margin: 0 auto 24px;
+}
+
+.postcard-board-head-centered > div:first-child {
+  max-width: 62ch;
 }
 
 .postcard-board-head-centered .panel-label {
@@ -642,24 +648,25 @@ a {
 .postcards-board {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(300px, 420px);
-  gap: 20px;
+  grid-auto-columns: minmax(320px, min(82vw, 470px));
+  gap: 24px;
   align-items: start;
-  max-width: 860px;
+  width: min(100%, 1040px);
   margin: 0 auto;
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 24px;
-  padding: 8px 24px 18px;
+  scroll-padding-inline: clamp(18px, 3vw, 30px);
+  padding: 10px 30px 20px;
   scrollbar-width: none;
 }
 
 .postcards-board-hero {
-  grid-auto-columns: minmax(640px, 760px);
-  max-width: 1540px;
-  padding: 18px 42px 28px;
-  gap: 26px;
+  grid-auto-columns: minmax(380px, min(78vw, 1060px));
+  width: min(100%, 1460px);
+  padding: 22px clamp(18px, 3.6vw, 48px) 30px;
+  gap: 30px;
 }
 
 .postcards-board::-webkit-scrollbar {
@@ -676,6 +683,7 @@ a {
   border: 1px solid rgba(17,17,17,0.1);
   box-shadow: 0 18px 32px rgba(17,17,17,0.1);
   overflow: hidden;
+  contain: layout paint;
   transition: transform 0.2s ease;
   scroll-snap-align: center;
   scroll-snap-stop: always;
@@ -697,6 +705,7 @@ a {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
   height: 100%;
+  min-height: 0;
 }
 
 .postcard-message {
@@ -705,17 +714,20 @@ a {
   padding: 28px 28px 30px;
   overflow: hidden;
   min-width: 0;
+  min-height: 0;
 }
 
 .postcard-message p {
   display: block;
   font-family: "Instrument Serif", serif;
-  font-size: var(--message-size, 24px);
-  line-height: 1.24;
+  font-size: clamp(16px, var(--message-size, 20px), 21px);
+  line-height: 1.18;
   color: var(--postcard-ink, #222);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-width: 100%;
+  max-height: calc(1.18em * 8);
+  overflow: hidden;
 }
 
 .postcard-divider {
@@ -727,21 +739,24 @@ a {
 
 .postcard-address {
   position: relative;
-  padding: 24px 26px 26px;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 12px;
+  padding: 20px 22px 22px;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .postcard-stamp-wrap {
-  display: flex;
-  justify-content: flex-end;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 1;
 }
 
 .postcard-stamp {
   position: relative;
-  width: 92px;
-  height: 92px;
+  width: 72px;
+  height: 72px;
   padding: 3px;
   background: radial-gradient(transparent 0px, transparent 2px, white 2px, white);
   background-size: 6px 6px;
@@ -771,34 +786,40 @@ a {
 }
 
 .postmark {
-  width: 92px;
-  height: 92px;
+  width: 82px;
+  height: 82px;
 }
 
 .wavy-mark {
-  width: 96px;
-  height: 44px;
+  width: 80px;
+  height: 36px;
 }
 
 .postcard-meta {
   display: grid;
-  align-content: end;
-  gap: 12px;
+  align-content: start;
+  gap: 10px;
+  padding-top: 88px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .postcard-line small {
   display: block;
   margin-bottom: 4px;
   color: rgba(17,17,17,0.55);
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .postcard-rule {
-  min-height: 44px;
+  min-height: 34px;
   border-bottom: 1px dotted rgba(17,17,17,0.55);
   position: relative;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .postcard-rule span,
@@ -807,9 +828,13 @@ a {
   left: 0;
   top: -1px;
   font-family: "Instrument Serif", serif;
-  font-size: 28px;
+  font-size: clamp(15px, 1.8vw, 18px);
   color: var(--postcard-ink, #222);
   transform: rotate(var(--rule-rotate, -1deg));
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .postcard-rule a {
@@ -835,20 +860,26 @@ a {
     flex-direction: column;
   }
 
+  .postcard-carousel-controls {
+    width: 100%;
+  }
+
   .postcards-board {
-    grid-auto-columns: minmax(280px, 82vw);
+    grid-auto-columns: minmax(300px, 88vw);
     max-width: 100%;
+    padding-inline: 12px;
   }
 
   .postcards-board-hero {
-    grid-auto-columns: minmax(320px, 92vw);
-    padding-inline: 18px;
-    gap: 18px;
+    grid-auto-columns: minmax(340px, 92vw);
+    width: 100%;
+    padding-inline: 12px;
+    gap: 20px;
   }
 
   .postcard-board-hero {
     border-radius: 28px;
-    padding: 24px 18px 22px;
+    padding: 28px 20px 24px;
   }
 
   .postcard-board-hero::before {
@@ -857,9 +888,70 @@ a {
   }
 
   .postcard-board-hero .postcard-board-head {
-    max-width: 1460px;
+    width: min(100%, 720px);
   }
 }
 
 @media (max-width: 640px) {
+  .postcard-board-hero {
+    padding: 20px 12px 18px;
+    border-radius: 24px;
+  }
+
+  .postcard-board-hero::before {
+    inset: 8px;
+    border-radius: 16px;
+  }
+
+  .postcards-board-hero {
+    grid-auto-columns: calc(100vw - 44px);
+    gap: 14px;
+    padding-bottom: 12px;
+  }
+
+  .postcards-board {
+    scroll-padding-inline: 12px;
+  }
+
+  .postcard-form-actions > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .postcard-nav {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .postcard-message {
+    padding: 20px 18px 22px;
+  }
+
+  .postcard-message p {
+    font-size: clamp(16px, 4.8vw, 19px);
+  }
+
+  .postcard-address {
+    padding: 16px 16px 18px;
+  }
+
+  .postcard-rule span,
+  .postcard-rule a {
+    font-size: clamp(14px, 4.1vw, 16px);
+  }
+
+  .postcard-stamp,
+  .postmark {
+    width: 62px;
+    height: 62px;
+  }
+
+  .wavy-mark {
+    width: 64px;
+    height: 28px;
+  }
+
+  .postcard-meta {
+    padding-top: 76px;
+  }
 }

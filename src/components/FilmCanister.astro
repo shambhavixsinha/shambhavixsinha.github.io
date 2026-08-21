@@ -1,0 +1,32 @@
+---
+interface Props {
+  title: string;
+  className?: string;
+  variant?: number;
+}
+
+const { title, className = "", variant = 0 } = Astro.props;
+---
+
+<span class={`film-roll-canister film-roll-canister--variant-${variant % 5} ${className}`.trim()} aria-hidden="true">
+  <span class="film-canister-tab"></span>
+  <span class="film-canister-top">
+    <span class="film-canister-recess"></span>
+    <span class="film-canister-hub"></span>
+  </span>
+  <span class="film-canister-body">
+    <span class="film-canister-torn-flap">
+      <span class="film-label-speed">400</span>
+      <span class="film-label-exp">36 exp.</span>
+    </span>
+    <span class="film-canister-yellow">
+      <span class="film-label-brand">KODAK</span>
+      <span class="film-label-number">400</span>
+      <span class="film-label-spec">35 mm color print film</span>
+      <span class="film-label-process">Kodak 400 · 36<br />PROCESS C-41</span>
+      <span class="film-label-roll-name">{title}</span>
+    </span>
+  </span>
+  <span class="film-canister-exit-slot"></span>
+  <span class="film-canister-bottom"></span>
+</span>

@@ -1,6 +1,303 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import FilmCanister from "../../components/FilmCanister.astro";
 import { worlds } from "../../data/worlds";
+import "../../../tokens.css";
+import "../../styles/contact.css";
+import "../../styles/photos-film.css";
+import "../../styles/stories-log.css";
+import "../../styles/about.css";
+import aboutHalftone from "../../../layers/about me bird/about-me_background-halftone.png";
+import aboutBird from "../../../layers/about me bird/about-me_bird.png";
+import aboutBirdHalftone from "../../../layers/about me bird/about-me_halftone.png";
+import aboutBlackSolid from "../../../layers/about me bird/about-me_black-solid.png";
+import aboutWordmark from "../../../layers/about me bird/about-me_about-----------me..png";
+
+type FeedPost = {
+  title: string;
+  link: string;
+  excerpt: string;
+  publishedAt?: string;
+  publishedYear?: string;
+  publishedMonthDay?: string;
+};
+
+type SpotifyShelfEntry = {
+  artist: string;
+  imageUrl: string;
+  subtitle: string;
+  title: string;
+  typeLabel: string;
+  url: string;
+  year: string;
+  note?: string;
+};
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "long" });
+const monthDayFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit" });
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function extractTagValue(block: string, tagName: string) {
+  const pattern = new RegExp(`<${escapeRegExp(tagName)}[^>]*>([\\s\\S]*?)</${escapeRegExp(tagName)}>`, "i");
+  return block.match(pattern)?.[1]?.trim() || "";
+}
+
+function unwrapCdata(value: string) {
+  return value.replace(/^<!\[CDATA\[/, "").replace(/\]\]>$/, "").trim();
+}
+
+function decodeEntities(value: string) {
+  return value
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function stripHtml(value: string) {
+  return decodeEntities(
+    unwrapCdata(value)
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<\/p>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+  ).replace(/\s+/g, " ").trim();
+}
+
+function truncate(value: string, maxLength: number) {
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, maxLength - 1).trimEnd()}...`;
+}
+
+function extractMetaValue(document: string, key: string, attr: "property" | "name" = "property") {
+  const pattern = new RegExp(`<meta[^>]+${attr}=["']${escapeRegExp(key)}["'][^>]+content=["']([^"']+)["']`, "i");
+  return decodeEntities(document.match(pattern)?.[1] || "");
+}
+
+function normalizeSpotifyTitle(value: string) {
+  return value
+    .replace(/\s+\|\s*Spotify$/i, "")
+    .replace(/\s+-\s+(Album|Single|EP|Playlist|Compilation)\b.*$/i, "")
+    .trim();
+}
+
+function extractSpotifyYear(dateValue: string, description: string) {
+  const dateMatch = dateValue.match(/\b(\d{4})\b/);
+  if (dateMatch) return dateMatch[1];
+
+  const descriptionMatch = description.match(/\b(19|20)\d{2}\b/);
+  if (descriptionMatch) return descriptionMatch[0];
+
+  return "";
+}
+
+function extractSpotifyArtist(description: string, typeLabel: string) {
+  const parts = description.split("·").map((part) => part.trim()).filter(Boolean);
+  if (typeLabel === "playlist") {
+    return parts[1] || "Spotify";
+  }
+  return parts[0] || "Spotify";
+}
+
+function extractSpotifyType(url: string, ogType: string, title: string) {
+  if (/\/playlist\//i.test(url)) return "playlist";
+  if (/music\.album/i.test(ogType) || /\bAlbum\b/i.test(title)) return "album";
+  if (/music\.playlist/i.test(ogType) || /\bPlaylist\b/i.test(title)) return "playlist";
+  return "record";
+}
+
+async function loadSubstackPosts(world: (typeof worlds)[number]) {
+  const config = world.substackFeed;
+  const publicationName = config?.publicationName || "Substack";
+  const intro = config?.intro || "Recent posts from Substack.";
+  const feedUrl = config?.feedUrl?.trim() || "";
+  const publicationUrl = config?.publicationUrl?.trim() || feedUrl.replace(/\/feed\/?$/, "");
+
+  if (world.special !== "substack-feed" || !config) {
+    return { posts: [] as FeedPost[], publicationName, publicationUrl, intro, error: "" };
+  }
+
+  if (!feedUrl) {
+    return {
+      posts: [] as FeedPost[],
+      publicationName,
+      publicationUrl,
+      intro,
+      error: "Set PUBLIC_SUBSTACK_FEED_URL to load your publication here."
+    };
+  }
+
+  try {
+    const response = await fetch(feedUrl, {
+      headers: {
+        accept: "application/rss+xml, application/xml, text/xml;q=0.9,*/*;q=0.8"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const xml = await response.text();
+    const items = [...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)];
+    const visibleItems = typeof config.limit === "number" ? items.slice(0, config.limit) : items;
+
+    const posts = visibleItems
+      .map((item) => {
+        const block = item[0];
+        const title = stripHtml(extractTagValue(block, "title"));
+        const link = decodeEntities(unwrapCdata(extractTagValue(block, "link")));
+        const rawExcerpt =
+          extractTagValue(block, "description") ||
+          extractTagValue(block, "content:encoded") ||
+          extractTagValue(block, "content");
+        const excerpt = truncate(stripHtml(rawExcerpt), 220);
+        const rawDate = decodeEntities(unwrapCdata(extractTagValue(block, "pubDate")));
+
+        let publishedAt = "";
+        let publishedYear = "";
+        let publishedMonthDay = "";
+        if (rawDate) {
+          const parsedDate = new Date(rawDate);
+          if (!Number.isNaN(parsedDate.valueOf())) {
+            publishedAt = dateFormatter.format(parsedDate);
+            publishedYear = String(parsedDate.getFullYear());
+            publishedMonthDay = monthDayFormatter.format(parsedDate);
+          }
+        }
+
+        return { title, link, excerpt, publishedAt, publishedYear, publishedMonthDay };
+      })
+      .filter((post) => post.title && post.link);
+
+    return { posts, publicationName, publicationUrl, intro, error: "" };
+  } catch (error) {
+    console.error(`Unable to load Substack feed for ${world.slug}:`, error);
+
+    return {
+      posts: [] as FeedPost[],
+      publicationName,
+      publicationUrl,
+      intro,
+      error: "The Substack feed could not be loaded during the site build."
+    };
+  }
+}
+
+async function loadSpotifyShelf(world: (typeof worlds)[number]) {
+  const items = world.spotifyShelf?.items || [];
+
+  if (world.special !== "spotify-shelf" || items.length === 0) {
+    return [] as SpotifyShelfEntry[];
+  }
+
+  const entries = await Promise.all(
+    items.map(async (item) => {
+      try {
+        const response = await fetch(item.url, {
+          headers: {
+            accept: "text/html,application/xhtml+xml"
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Request failed with ${response.status}`);
+        }
+
+        const html = await response.text();
+        const rawTitle = extractMetaValue(html, "og:title");
+        const rawDescription = extractMetaValue(html, "og:description");
+        const imageUrl = extractMetaValue(html, "og:image");
+        const ogType = extractMetaValue(html, "og:type");
+        const releaseDate = extractMetaValue(html, "music:release_date", "name");
+        const typeLabel = extractSpotifyType(item.url, ogType, rawTitle);
+
+        return {
+          artist: extractSpotifyArtist(rawDescription, typeLabel),
+          imageUrl,
+          subtitle: rawDescription || "Spotify",
+          title: normalizeSpotifyTitle(rawTitle || item.url),
+          typeLabel,
+          url: item.url,
+          year: extractSpotifyYear(releaseDate, rawDescription),
+          note: item.note
+        };
+      } catch (error) {
+        console.error(`Unable to load Spotify metadata for ${item.url}:`, error);
+        return null;
+      }
+    })
+  );
+
+  return entries.filter((entry): entry is SpotifyShelfEntry => Boolean(entry?.url && entry?.imageUrl && entry?.title));
+}
+
+function parseTravelNotesDocument(text: string) {
+  const cleaned = text.replace(/^\uFEFF/, "").trim();
+
+  if (!cleaned) return [];
+
+  const sections = cleaned
+    .split(/\n(?=\*Notes from )/g)
+    .map((section) => section.trim())
+    .filter(Boolean);
+
+  return sections
+    .map((section) => {
+      const lines = section
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      const heading = lines.shift() || "";
+      const cityMatch = heading.match(/^\*Notes from\s+(.+)$/i);
+
+      if (!cityMatch) return null;
+
+      const city = cityMatch[1].trim();
+      const blurb = lines.shift() || "";
+      const spots = lines.filter(Boolean);
+
+      if (!city || !blurb) return null;
+
+      return { city, blurb, spots };
+    })
+    .filter((note): note is { city: string; blurb: string; spots: string[] } => Boolean(note));
+}
+
+async function loadTravelNotes(world: (typeof worlds)[number]) {
+  const fallbackNotes = world.travelNotes || [];
+  const documentId = world.travelNotesDocumentId?.trim();
+
+  if (world.special !== "travel-scrapbook" || !documentId) {
+    return fallbackNotes;
+  }
+
+  try {
+    const response = await fetch(`https://docs.google.com/document/d/${documentId}/export?format=txt`, {
+      headers: {
+        accept: "text/plain, */*"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const text = await response.text();
+    const parsedNotes = parseTravelNotesDocument(text);
+    return parsedNotes.length > 0 ? parsedNotes : fallbackNotes;
+  } catch (error) {
+    console.error(`Unable to load travel notes for ${world.slug}:`, error);
+    return fallbackNotes;
+  }
+}
 
 export function getStaticPaths() {
   return worlds.map((world, index) => ({
@@ -13,18 +310,645 @@ export function getStaticPaths() {
 }
 
 const { world, nextWorld } = Astro.props;
+const substackFeed = await loadSubstackPosts(world);
+const spotifyShelf = await loadSpotifyShelf(world);
+const spotifyAlbums = spotifyShelf.filter((item) => item.typeLabel === "album");
+const spotifyPlaylists = spotifyShelf.filter((item) => item.typeLabel === "playlist");
+const photoAlbums = world.photoAlbums || [];
+const readingLog = world.readingLog || { books: [], articles: [] };
+const cdCoverOverlayUrl = "/layers/cd-cover.png";
+const travelPassportImageUrl = "/layers/callmeifyougetlostid.png";
+const travelBinderImageUrl = "/layers/travel-stack/binder.png";
+const travelNotes = await loadTravelNotes(world);
+const travelNotePalettes = [
+  { paper: "#fffdf2", edge: "#eadbb1", ink: "#1f2d4a" },
+  { paper: "#eef6ff", edge: "#bfd5ef", ink: "#173455" },
+  { paper: "#fff1f4", edge: "#f0c3cf", ink: "#4b1f33" },
+  { paper: "#f3efe5", edge: "#d7cab0", ink: "#3d3224" }
+];
+const travelNoteScatter = [
+  { x: 212, y: 20, rotation: 3.4, pinX: 86 },
+  { x: -96, y: 170, rotation: -3.2, pinX: 54 },
+  { x: 74, y: 214, rotation: 1.2, pinX: 78 },
+  { x: 118, y: 74, rotation: 5.4, pinX: 74 }
+];
+const travelStackAssets = [
+  { src: "/layers/travel-stack/50cent.png", alt: "", className: "travel-stack-piece--50cent" },
+  { src: "/layers/travel-stack/ticket.png", alt: "", className: "travel-stack-piece--ticket" },
+  { src: "/layers/travel-stack/receipt.jpg", alt: "", className: "travel-stack-piece--receipt" },
+  { src: "/layers/travel-stack/guestcheck.png", alt: "", className: "travel-stack-piece--guestcheck" },
+  { src: "/layers/travel-stack/guestbook.jpg", alt: "", className: "travel-stack-piece--guestbook" },
+  { src: "/layers/travel-stack/latvia.jpg", alt: "", className: "travel-stack-piece--latvia" },
+  { src: "/layers/travel-stack/macau.png", alt: "", className: "travel-stack-piece--macau" },
+  { src: "/layers/travel-stack/postcard.jpg", alt: "", className: "travel-stack-piece--postcard" },
+  { src: "/layers/travel-stack/rollingtix.png", alt: "", className: "travel-stack-piece--rollingtix" },
+  { src: "/layers/travel-stack/bangkok.png", alt: "", className: "travel-stack-piece--bangkok" },
+  { src: "/layers/travel-stack/newspaper.png", alt: "", className: "travel-stack-piece--newspaper" },
+  { src: "/layers/travel-stack/casette.png", alt: "", className: "travel-stack-piece--casette" },
+  { src: "/layers/travel-stack/cherrypie.png", alt: "", className: "travel-stack-piece--cherrypie" },
+  { src: "/layers/travel-stack/stamps.png", alt: "", className: "travel-stack-piece--stamps" },
+  { src: "/layers/travel-stack/swan.png", alt: "", className: "travel-stack-piece--swan" },
+  { src: "/layers/travel-stack/tick.png", alt: "", className: "travel-stack-piece--tick" },
+  { src: "/layers/travel-stack/twelfthnight.png", alt: "", className: "travel-stack-piece--twelfthnight" },
+  { src: "/layers/travel-stack/junk.png", alt: "", className: "travel-stack-piece--junk" }
+];
+const postsByYear = Array.from(
+  substackFeed.posts.reduce((map, post) => {
+    const year = post.publishedYear || "Recent";
+    const current = map.get(year) || [];
+    current.push(post);
+    map.set(year, current);
+    return map;
+  }, new Map<string, FeedPost[]>())
+).sort((a, b) => Number(b[0]) - Number(a[0]));
 ---
 <BaseLayout title={`${world.slug}. shambhavi sinha.`} bodyClass="page-body">
-  <main class="page-shell">
-      <header class="page-header">
+  <main class={`page-shell ${world.slug === "contact" ? "contact-page" : ""} ${world.slug === "photos" ? "photos-film-page" : ""} ${world.slug === "about" ? "about-page" : ""}`}>
+    {
+      world.slug === "contact" ? (
+        <section class="contact-sheet" aria-labelledby="contact-title">
+          <nav class="contact-nav" aria-label="Contact page navigation">
+            <a class="contact-wordmark" href="/" aria-label="Shambhavi Sinha — homepage">
+              Shambhavi Sinha.
+            </a>
+            <div class="contact-nav-links">
+              <a href="/">Home</a>
+              <a href="/worlds">All worlds</a>
+            </div>
+          </nav>
+
+          <div class="contact-layout">
+            <div class="contact-invitation">
+              <h1 id="contact-title" class="contact-title">
+                <span class="contact-visually-hidden">Want to start a new project?</span>
+                <img
+                  src="/layers/tell-me-something.png"
+                  width="864"
+                  height="366"
+                  alt=""
+                  aria-hidden="true"
+                />
+              </h1>
+              <p>Or just say hello.</p>
+            </div>
+
+            <div class="contact-details">
+              <div class="contact-primary">
+                <p class="contact-label">Write to me</p>
+                <a class="contact-email" href="mailto:shambhavisinha@sh.com">
+                  shambhavisinha@sh.com
+                </a>
+              </div>
+
+              <div class="contact-elsewhere">
+                <p class="contact-label">Elsewhere</p>
+                <div class="contact-links">
+                  <a href="https://github.com/shambhavisinha" rel="me">GitHub <span aria-hidden="true">↗</span></a>
+                  <a href="/worlds">Explore the site <span aria-hidden="true">→</span></a>
+                </div>
+              </div>
+
+              <div class="contact-availability">
+                <p class="contact-label">Currently</p>
+                <p>Open to thoughtful conversations, collaborations, and new projects.</p>
+              </div>
+            </div>
+          </div>
+
+          <footer class="contact-footer">
+            <a href={`/pages/${nextWorld.slug}`}>Next: {nextWorld.title}</a>
+            <span>© {new Date().getFullYear()} Shambhavi Sinha</span>
+          </footer>
+        </section>
+      ) : (
+        <Fragment>
+      {
+        world.special !== "reading-log" && world.special !== "about-profile" && (
+      <header class={`page-header ${world.slug === "contact" ? "page-header--contact-hero" : ""}`}>
         <a class="back-link" href="/">Back to homepage</a>
-        <p class="page-kicker">{world.kicker}</p>
-        <h1 class="page-title">{world.heroTitle}</h1>
-        <p class="page-lede">{world.lede}</p>
-        <div class="page-meta">
-          {world.meta.map((item: string) => <span>{item}</span>)}
-        </div>
+        {world.slug !== "photos" && <p class="page-kicker">{world.kicker}</p>}
+        {
+          world.slug === "contact" ? (
+            <h1 class="page-title page-title--contact" aria-label={world.heroTitle}>
+              <svg class="curved-title" viewBox="0 0 600 170" role="img" aria-label={world.heroTitle}>
+                <defs>
+                  <path id="contact-title-curve" d="M 30 126 Q 300 8 570 126" />
+                </defs>
+                <text>
+                  <textPath href="#contact-title-curve" startOffset="50%" text-anchor="middle">
+                    Say hi &amp; let's work together!
+                  </textPath>
+                </text>
+              </svg>
+            </h1>
+          ) : (
+            <h1 class="page-title">{world.heroTitle}</h1>
+          )
+        }
+        <p class={`page-lede ${world.slug === "contact" ? "page-lede--contact" : ""}`}>{world.lede}</p>
+        {
+          world.special !== "substack-feed" && (
+            <div class="page-meta">
+              {world.meta.map((item: string) => <span>{item}</span>)}
+            </div>
+          )
+        }
       </header>
+        )
+      }
+
+      {
+        world.special === "about-profile" && (
+          <section class="about-profile" aria-labelledby="about-profile-title">
+            <header class="about-stage" data-about-parallax>
+              <h1 id="about-profile-title" class="about-profile-sr-only">{world.heroTitle}</h1>
+              <div class="about-stage-art" aria-hidden="true">
+                <img class="about-stage-background" src={aboutHalftone.src} width={aboutHalftone.width} height={aboutHalftone.height} alt="" fetchpriority="high" />
+                <img class="about-stage-black-solid" src={aboutBlackSolid.src} width={aboutBlackSolid.width} height={aboutBlackSolid.height} alt="" />
+                <img class="about-stage-bird-halftone" src={aboutBirdHalftone.src} width={aboutBirdHalftone.width} height={aboutBirdHalftone.height} alt="" />
+                <img class="about-stage-bird" src={aboutBird.src} width={aboutBird.width} height={aboutBird.height} alt="" />
+                <img class="about-stage-wordmark" src={aboutWordmark.src} width={aboutWordmark.width} height={aboutWordmark.height} alt="" />
+              </div>
+
+              <nav class="about-stage-nav" aria-label="About page navigation">
+                <a href="/">Shambhavi Sinha.</a>
+                <a href="/worlds">All worlds →</a>
+              </nav>
+
+              <a class="about-stage-scroll" href="#about-information">Scroll for the rest <span aria-hidden="true">↓</span></a>
+            </header>
+
+            <section id="about-information" class="about-profile-information" aria-label="About this site">
+              <header class="about-profile-intro">
+                <p class="about-profile-eyebrow">Personal index · ongoing</p>
+                <p class="about-profile-lede">{world.lede}</p>
+                <span aria-hidden="true"></span>
+              </header>
+
+              <div class="about-profile-ledger">
+              {
+                world.introPanels.map((panel, index) => (
+                  <article class="about-profile-entry">
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <p>{panel.label}</p>
+                      {panel.title && <h2>{panel.title}</h2>}
+                      {panel.text && <p>{panel.text}</p>}
+                    </div>
+                  </article>
+                ))
+              }
+              </div>
+
+              <footer class="about-profile-close">
+                <p>That is the short version.<br /><span>— Shambhavi</span></p>
+                {world.sidePanels[0]?.text && <span>{world.sidePanels[0].text}</span>}
+                <a href="/">Back to the beginning →</a>
+              </footer>
+            </section>
+          </section>
+        )
+      }
+
+      {
+        world.special === "about-profile" && (
+          <script>
+            const stage = document.querySelector<HTMLElement>("[data-about-parallax]");
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+            const finePointer = window.matchMedia("(pointer: fine)");
+
+            if (stage && !reduceMotion.matches && finePointer.matches) {
+              const resetParallax = () => {
+                stage.style.setProperty("--about-bird-x", "0px");
+                stage.style.setProperty("--about-bird-y", "0px");
+                stage.style.setProperty("--about-bird-halftone-x", "0px");
+                stage.style.setProperty("--about-bird-halftone-y", "0px");
+                stage.style.setProperty("--about-solid-x", "0px");
+                stage.style.setProperty("--about-solid-y", "0px");
+                stage.style.setProperty("--about-wordmark-x", "0px");
+                stage.style.setProperty("--about-wordmark-y", "0px");
+                stage.style.setProperty("--about-background-x", "0px");
+                stage.style.setProperty("--about-background-y", "0px");
+              };
+
+              stage.addEventListener("pointermove", (event) => {
+                const bounds = stage.getBoundingClientRect();
+                const horizontal = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+                const vertical = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+                const birdX = Math.max(-3, Math.min(3, horizontal * 3));
+                const birdY = Math.max(-3, Math.min(3, vertical * 3));
+
+                stage.style.setProperty("--about-bird-x", `${birdX.toFixed(2)}px`);
+                stage.style.setProperty("--about-bird-y", `${birdY.toFixed(2)}px`);
+                stage.style.setProperty("--about-bird-halftone-x", `${(birdX * 0.72).toFixed(2)}px`);
+                stage.style.setProperty("--about-bird-halftone-y", `${(birdY * 0.68).toFixed(2)}px`);
+                stage.style.setProperty("--about-solid-x", `${(birdX * -0.45).toFixed(2)}px`);
+                stage.style.setProperty("--about-solid-y", `${(birdY * -0.35).toFixed(2)}px`);
+                stage.style.setProperty("--about-wordmark-x", `${(birdX * 0.35).toFixed(2)}px`);
+                stage.style.setProperty("--about-wordmark-y", `${(birdY * 0.3).toFixed(2)}px`);
+                stage.style.setProperty("--about-background-x", `${(birdX * 0.25).toFixed(2)}px`);
+                stage.style.setProperty("--about-background-y", `${(birdY * 0.25).toFixed(2)}px`);
+              });
+
+              stage.addEventListener("pointerleave", resetParallax);
+              stage.addEventListener("pointercancel", resetParallax);
+            }
+          </script>
+        )
+      }
+
+      {
+        world.special === "reading-log" && (
+          <section class="stories-log" aria-labelledby="stories-log-title">
+            <header class="stories-log-masthead">
+              <a class="back-link" href="/">Back to homepage</a>
+              <p class="stories-log-kicker">Personal library · ongoing</p>
+              <h1 id="stories-log-title">Reading log</h1>
+              <p class="stories-log-intro">Books, articles, and notes I want to keep nearby.</p>
+            </header>
+
+            <div class="stories-log-ledger" aria-label="Reading log index">
+              <section class="stories-log-section" aria-labelledby="stories-books-title">
+                <header>
+                  <p id="stories-books-title">Books</p>
+                  <span>{readingLog.books.length}</span>
+                </header>
+                {
+                  readingLog.books.length > 0 ? (
+                    <ol class="stories-log-list">
+                      {readingLog.books.map((entry) => (
+                        <li>
+                          {entry.url ? (
+                            <a href={entry.url} class="stories-log-entry" target="_blank" rel="noreferrer">
+                              <strong>{entry.title}</strong>
+                              {entry.byline && <span>By {entry.byline}</span>}
+                              {entry.note && <p>{entry.note}</p>}
+                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
+                            </a>
+                          ) : (
+                            <article class="stories-log-entry">
+                              <strong>{entry.title}</strong>
+                              {entry.byline && <span>By {entry.byline}</span>}
+                              {entry.note && <p>{entry.note}</p>}
+                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
+                            </article>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p class="stories-log-empty">No books logged yet.</p>
+                  )
+                }
+              </section>
+
+              <section class="stories-log-section" aria-labelledby="stories-articles-title">
+                <header>
+                  <p id="stories-articles-title">Articles</p>
+                  <span>{readingLog.articles.length}</span>
+                </header>
+                {
+                  readingLog.articles.length > 0 ? (
+                    <ol class="stories-log-list">
+                      {readingLog.articles.map((entry) => (
+                        <li>
+                          {entry.url ? (
+                            <a href={entry.url} class="stories-log-entry" target="_blank" rel="noreferrer">
+                              <strong>{entry.title}</strong>
+                              {entry.byline && <span>By {entry.byline}</span>}
+                              {entry.source && <em>{entry.source}</em>}
+                              <span class="stories-log-link">Read article ↗</span>
+                              {entry.note && <p>{entry.note}</p>}
+                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
+                            </a>
+                          ) : (
+                            <article class="stories-log-entry">
+                              <strong>{entry.title}</strong>
+                              {entry.byline && <span>By {entry.byline}</span>}
+                              {entry.source && <em>{entry.source}</em>}
+                              {entry.note && <p>{entry.note}</p>}
+                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
+                            </article>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p class="stories-log-empty">No articles logged yet.</p>
+                  )
+                }
+              </section>
+            </div>
+
+            <aside class="stories-log-note">
+              <p>How I log things</p>
+              <span>A title, where it came from, and the small reason I wanted to remember it.</span>
+            </aside>
+          </section>
+        )
+      }
+
+      {
+        world.special === "photo-film" && (
+          <section class="film-archive" aria-labelledby="film-archive-title" data-film-gallery>
+            <div class="film-roll-shelf" role="tablist" aria-multiselectable="true" aria-label="Photo albums">
+              {
+                photoAlbums.map((album, albumIndex) => (
+                  <button
+                    class="film-roll-trigger"
+                    type="button"
+                    role="tab"
+                    id={`film-roll-tab-${albumIndex}`}
+                    aria-controls={`film-roll-panel-${albumIndex}`}
+                    aria-label={`Unroll ${album.title} roll`}
+                    aria-selected="false"
+                    tabindex={albumIndex === 0 ? "0" : "-1"}
+                    data-film-roll-trigger={albumIndex}
+                    data-roll-title={album.title}
+                    data-roll-frames={album.images.length}
+                  >
+                    <FilmCanister title={album.title} variant={albumIndex} />
+                    <span class="film-roll-action">Unroll</span>
+                  </button>
+                ))
+              }
+            </div>
+
+            <p class="film-gallery-status" aria-live="polite" data-film-status></p>
+
+            <div class="film-unspool-stage">
+              {
+                photoAlbums.map((album, albumIndex) => (
+                  <section
+                    class="film-album-panel"
+                    id={`film-roll-panel-${albumIndex}`}
+                    role="tabpanel"
+                    aria-labelledby={`film-roll-tab-${albumIndex}`}
+                    data-film-roll-panel={albumIndex}
+                    hidden
+                  >
+                    <header class="film-album-head">
+                      <div>
+                        <p>
+                          {album.year || "Undated"} · Roll {String(albumIndex + 1).padStart(2, "0")}
+                          <span class="film-album-count">{String(album.images.length).padStart(2, "0")} frames</span>
+                        </p>
+                        <h3>{album.title}</h3>
+                        <p class="film-album-note">{album.note}</p>
+                      </div>
+                    </header>
+
+                    <div class="film-connected-assembly">
+                      <button
+                        class="film-connected-canister"
+                        type="button"
+                        data-film-reroll={albumIndex}
+                        aria-label={`Reroll ${album.title}`}
+                      >
+                        <FilmCanister title={album.title} variant={albumIndex} />
+                      </button>
+                      <div class="film-film-viewport">
+                        <div class="film-strip-horizontal">
+                          <ol aria-label={`${album.title}, ${album.images.length} frames`}>
+                        {
+                          album.images.map((image, imageIndex) => (
+                            <li>
+                              <button
+                                class="film-frame-button"
+                                type="button"
+                                data-state="loading"
+                                data-film-frame
+                                data-image-src={image}
+                                data-image-alt={`${album.title}, frame ${imageIndex + 1}`}
+                                data-film-roll-index={albumIndex}
+                                data-album-title={album.title}
+                                data-frame-label={`${String(albumIndex + 1).padStart(2, "0")}.${String(imageIndex + 1).padStart(2, "0")}`}
+                                data-album-note={album.note}
+                                aria-label={`View ${album.title} frame ${String(albumIndex + 1).padStart(2, "0")}.${String(imageIndex + 1).padStart(2, "0")}`}
+                              >
+                                <span class="film-image-window">
+                                  <img
+                                    src={image}
+                                    width="900"
+                                    height="675"
+                                    alt=""
+                                    loading={albumIndex === 0 && imageIndex === 0 ? "eager" : "lazy"}
+                                  />
+                                </span>
+                              </button>
+                            </li>
+                          ))
+                        }
+                          </ol>
+                          <span class="film-strip-tail" aria-hidden="true"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                ))
+              }
+            </div>
+
+            <dialog class="film-viewer" data-film-viewer aria-labelledby="film-viewer-title" tabindex="-1">
+              <div class="film-viewer-inner">
+                <button class="film-viewer-nav film-viewer-prev" type="button" data-film-viewer-prev aria-label="Previous photograph">Previous</button>
+                <button class="film-viewer-close" type="button" data-film-viewer-close aria-label="Close image viewer">Close</button>
+                <button class="film-viewer-nav film-viewer-next" type="button" data-film-viewer-next aria-label="Next photograph">Next</button>
+                <figure>
+                  <img
+                    data-film-viewer-image
+                    src={photoAlbums[0]?.images[0]}
+                    width="1200"
+                    height="900"
+                    alt={photoAlbums[0] ? `${photoAlbums[0].title}, frame 1` : "Selected photograph"}
+                    loading="lazy"
+                    tabindex="-1"
+                  />
+                  <figcaption>
+                    <strong id="film-viewer-title" data-film-viewer-title></strong>
+                    <span data-film-viewer-caption></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </dialog>
+          </section>
+        )
+      }
+
+      {
+        world.special === "travel-scrapbook" && (
+          <section class="travel-scrapbook-section">
+            <article class="travel-board">
+              <div class="travel-passport-card" data-draggable-travel>
+                <img class="travel-clip" src={travelBinderImageUrl} alt="" aria-hidden="true" />
+                <img class="travel-passport-id" src={travelPassportImageUrl} alt="Travel ID collage" />
+              </div>
+
+              <div class="travel-note-stage">
+                <div class="travel-stack-assets travel-stack-assets-behind" aria-hidden="true">
+                  <img class="travel-stack-piece travel-stack-piece--liquor" src="/layers/travel-stack/liquor.gif" alt="" data-draggable-travel draggable="false" />
+                  <img class="travel-stack-piece travel-stack-piece--journey" src="/layers/travel-stack/journey.png" alt="" data-draggable-travel draggable="false" />
+                  <img class="travel-stack-piece travel-stack-piece--thankyou" src="/layers/travel-stack/thank%20you.png" alt="" data-draggable-travel draggable="false" />
+                </div>
+                <div class="travel-stack-assets" aria-hidden="true">
+                  {
+                    travelStackAssets.map((asset) => (
+                      <img class={`travel-stack-piece ${asset.className}`} src={asset.src} alt={asset.alt} data-draggable-travel draggable="false" />
+                    ))
+                  }
+                </div>
+                <div class="travel-note-deck" id="travel-note-deck">
+                  {
+                    travelNotes.map((note, index) => (
+                      (() => {
+                        const palette = travelNotePalettes[index % travelNotePalettes.length];
+                        const scatter = travelNoteScatter[index % travelNoteScatter.length];
+                        return (
+                      <section
+                        class="travel-note-card"
+                        data-city={note.city}
+                        data-index={index}
+                        data-draggable-travel
+                        style={`--travel-rotation:${scatter.rotation}deg;--travel-paper:${palette.paper};--travel-edge:${palette.edge};--travel-ink:${palette.ink};--travel-x:${scatter.x}px;--travel-y:${scatter.y}px;--travel-pin-x:${scatter.pinX}px;`}
+                      >
+                        <h3>{`Notes from ${note.city}`}</h3>
+                        <p>{note.blurb}</p>
+                        <ul class="travel-city-list">
+                          {note.spots.map((spot) => <li>{spot}</li>)}
+                        </ul>
+                      </section>
+                        );
+                      })()
+                    ))
+                  }
+                </div>
+              </div>
+            </article>
+          </section>
+        )
+      }
+
+      {
+        world.special === "spotify-shelf" && (
+          <section class="music-shelf-section">
+            <article class="music-board panel">
+              {
+                spotifyShelf.length > 0 ? (
+                  <div class="music-groups">
+                    {
+                      spotifyAlbums.length > 0 && (
+                        <section class="music-group">
+                          <div class="music-group-head">
+                            <h2>Albums</h2>
+                          </div>
+                          <div class="music-grid">
+                            {
+                              spotifyAlbums.map((item) => (
+                                <a class="music-card" href={item.url} target="_blank" rel="noreferrer" style={`--album-label-image:url('${item.imageUrl}')`}>
+                                  <div class="music-card-art-wrap">
+                                    <div class="music-record" aria-hidden="true"></div>
+                                    <img class="music-card-art" src={item.imageUrl} alt={item.title} loading="lazy" />
+                                  </div>
+                                  <div class="music-card-copy">
+                                    <h2>{item.title}</h2>
+                                    <p>{item.artist}{item.year ? ` · ${item.year}` : ""}</p>
+                                  </div>
+                                </a>
+                              ))
+                            }
+                          </div>
+                        </section>
+                      )
+                    }
+                    {
+                      spotifyPlaylists.length > 0 && (
+                        <section class="music-group">
+                          <div class="music-group-head">
+                            <h2>Playlists</h2>
+                          </div>
+                          <div class="music-grid">
+                            {
+                              spotifyPlaylists.map((item) => (
+                                <a class="music-card music-card--playlist" href={item.url} target="_blank" rel="noreferrer" style={`--album-label-image:url('${item.imageUrl}')`}>
+                                  <div class="music-card-art-wrap">
+                                    <img class="music-card-art music-card-art--cd" src={item.imageUrl} alt={item.title} loading="lazy" />
+                                    <img class="music-card-overlay" src={cdCoverOverlayUrl} alt="" loading="lazy" aria-hidden="true" />
+                                  </div>
+                                  <div class="music-card-copy">
+                                    <h2>{item.title}</h2>
+                                    <p>{item.artist}{item.year ? ` · ${item.year}` : ""}</p>
+                                  </div>
+                                </a>
+                              ))
+                            }
+                          </div>
+                        </section>
+                      )
+                    }
+                  </div>
+                ) : (
+                  <div class="substack-feed-empty">
+                    <p>Add Spotify album or playlist links in <code>src/data/worlds.ts</code> to populate this shelf.</p>
+                  </div>
+                )
+              }
+            </article>
+          </section>
+        )
+      }
+
+      {
+        world.special === "substack-feed" && (
+          <section class="substack-feed-section chronology-shell">
+            {
+              substackFeed.posts.length > 0 ? (
+                <div class="chronology-list">
+                  {
+                    postsByYear.map(([year, posts]) => (
+                      <section class="chronology-year-group">
+                        {
+                          posts.map((post, index) => (
+                            <article class="chronology-entry">
+                              <div class="chronology-year">{index === 0 ? year : ""}</div>
+                              <div class="chronology-date">{post.publishedMonthDay || "Recent"}</div>
+                              <div class="chronology-main">
+                                <h3>{post.title}</h3>
+                                <p>{post.excerpt || "Read the full piece on Substack."}</p>
+                              </div>
+                              <a class="chronology-arrow" href={post.link} target="_blank" rel="noreferrer" aria-label={`Read ${post.title} on Substack`}>
+                                →
+                              </a>
+                            </article>
+                          ))
+                        }
+                      </section>
+                    ))
+                  }
+                </div>
+              ) : (
+                <div class="substack-feed-empty">
+                  <p>{substackFeed.error || "No published posts were found in the feed yet."}</p>
+                </div>
+              )
+            }
+
+            {
+              substackFeed.publicationUrl && (
+                <div class="chronology-footer-link">
+                  <a
+                    class="secondary-link-pill"
+                    href={substackFeed.publicationUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Visit full archive
+                  </a>
+                </div>
+              )
+            }
+          </section>
+        )
+      }
 
       {
         world.special === "chance-postcards" && (
@@ -70,54 +994,13 @@ const { world, nextWorld } = Astro.props;
                   <p class="form-note" id="postcard-feedback">A few seeded postcards are already waiting below.</p>
                 </form>
               </article>
-
-              <div class="stack postcards-board-stack">
-                {
-                  world.introPanels.map((panel) => (
-                    <article class="panel">
-                      <span class="panel-label">{panel.label}</span>
-                      {panel.title && <h2>{panel.title}</h2>}
-                      {panel.text && <p>{panel.text}</p>}
-                      {panel.items && (
-                        <ul class="editorial-list">
-                          {panel.items.map((item) => (
-                            <li>
-                              <strong>{item.title}</strong>
-                              {item.text}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </article>
-                  ))
-                }
-                {
-                  world.sidePanels.map((panel) => (
-                    <article class="panel">
-                      <span class="panel-label">{panel.label}</span>
-                      {panel.title && <h3>{panel.title}</h3>}
-                      {panel.text && <p>{panel.text}</p>}
-                      {panel.items && (
-                        <ul class="glance-list">
-                          {panel.items.map((item) => (
-                            <li>
-                              <strong>{item.title}</strong>
-                              {item.text}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </article>
-                  ))
-                }
-              </div>
             </div>
           </section>
         )
       }
 
       {
-        world.special !== "chance-postcards" && (
+        world.special !== "chance-postcards" && world.special !== "substack-feed" && world.special !== "spotify-shelf" && world.special !== "travel-scrapbook" && world.special !== "photo-film" && world.special !== "reading-log" && world.special !== "about-profile" && (
           <section class="page-grid">
             <div class="stack">
               {
@@ -165,11 +1048,21 @@ const { world, nextWorld } = Astro.props;
         )
       }
 
-      <nav class="section-nav">
-        <a href={`/pages/${nextWorld.slug}`}>Next: {nextWorld.title}</a>
-        <a href="/worlds">All worlds</a>
-      </nav>
+      {
+        world.special !== "about-profile" && (
+          <nav class="section-nav">
+            <a href={`/pages/${nextWorld.slug}`}>Next: {nextWorld.title}</a>
+            <a href="/worlds">All worlds</a>
+          </nav>
+        )
+      }
+        </Fragment>
+      )
+    }
   </main>
 
   {world.special === "chance-postcards" && <script is:inline src="/scripts/chance-postcards.js"></script>}
+  {world.special === "photo-film" && <script is:inline src="/scripts/photos-film.js"></script>}
+  {world.special === "travel-scrapbook" && <script is:inline src="/scripts/travel-notes.js"></script>}
+  {world.special === "travel-scrapbook" && <script is:inline src="/scripts/travel-draggable.js"></script>}
 </BaseLayout>
