@@ -93,14 +93,14 @@
   transition: filter 0.5s ease;
 }
 
-.salon-frame:hover,
+.salon-frame:hover:where(html:not(.is-touch) *),
 .salon-frame.is-lit,
 .salon-frame:focus-visible {
   transform: translateY(-0.35rem);
   filter: drop-shadow(0 1.6rem 1.4rem rgba(0, 0, 0, 0.32));
 }
 
-.salon-frame:hover img,
+.salon-frame:hover:where(html:not(.is-touch) *) img,
 .salon-frame.is-lit img,
 .salon-frame:focus-visible img {
   filter: none;
@@ -143,7 +143,7 @@
   text-transform: none;
 }
 
-.salon-item:hover .salon-plaque,
+.salon-item:hover:where(html:not(.is-touch) *) .salon-plaque,
 .salon-item.is-lit .salon-plaque,
 .salon-frame:focus-visible ~ .salon-plaque {
   opacity: 1;

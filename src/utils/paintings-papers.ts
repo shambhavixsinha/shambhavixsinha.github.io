@@ -84,7 +84,7 @@ function looksLikeName(value: string) {
 
 // artistFirst: lines in the paintings section are read as "Artist, Title, Year" when unclear.
 export function parseHeadline(raw: string, artistFirst = false) {
-  let line = raw.replace(/^\s*(?:\d+[.)]|[-*•●◦▪])\s+/, "").trim();
+  let line = raw.replace(/^\s*(?:\d+[.)]|[-*•●◦▪︎])\s+/, "").trim();
   let where: string | undefined;
   const yearMatch = line.match(new RegExp(`[(,\\s]*(${yearRe.source})\\)?\\s*\\.?\\s*$`));
   let year: string | undefined;
@@ -217,10 +217,10 @@ export function parseDoc(html: string, forceKind?: Curio["kind"]): Curio[] {
       continue;
     }
 
-    const numbered = /^\s*(?:\d+[.)]|[-*•●◦▪])\s+/.test(block.text);
+    const numbered = /^\s*(?:\d+[.)]|[-*•●◦▪︎])\s+/.test(block.text);
     const nextText = blocks.slice(index + 1).find((b) => b.text)?.text || "";
     const shortTitleLike = block.text.length <= 140 && !/[.!?…]["”’)]?$/.test(block.text.replace(/\(?\b(1[0-9]{3}|20[0-9]{2})\)?\.?$/, "").trim());
-    const linkedTitle = block.links.length > 0 && block.links[0].text.length >= block.text.replace(/^\s*(?:\d+[.)]|[-*•●◦▪])\s+/, "").length * 0.5;
+    const linkedTitle = block.links.length > 0 && block.links[0].text.length >= block.text.replace(/^\s*(?:\d+[.)]|[-*•●◦▪︎])\s+/, "").length * 0.5;
     const startsEntry = forceKind ?
       block.tag === "li" || /^h[1-6]$/.test(block.tag) || numbered || linkedTitle || !current :
       block.tag === "li" || /^h[1-6]$/.test(block.tag) || numbered || block.isBold || linkedTitle ||
@@ -235,7 +235,7 @@ export function parseDoc(html: string, forceKind?: Curio["kind"]): Curio[] {
       let head = parseHeadline(block.text, (kind || "painting") === "painting");
       if (linkedTitle) {
         const linkText = block.links[0].text.replace(/^["“'‘]+|["”'’]+$/g, "").trim();
-        const rest = block.text.replace(/^\s*(?:\d+[.)]|[-*•●◦▪])\s+/, "").replace(block.links[0].text, " ").replace(/\s+/g, " ").trim();
+        const rest = block.text.replace(/^\s*(?:\d+[.)]|[-*•●◦▪︎])\s+/, "").replace(block.links[0].text, " ").replace(/\s+/g, " ").trim();
         const extra = rest ? parseHeadline(`x ${/^by\s/i.test(rest) ? rest : rest.replace(/^[—–|,-]\s*/, "by ")}`) : { by: undefined, year: undefined, where: undefined };
         head = { title: linkText, by: extra.by, year: extra.year, where: extra.where };
       }

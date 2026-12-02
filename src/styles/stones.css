@@ -113,6 +113,22 @@
 
 .orbit-link:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 
+/* Touch screens: the ring is a dial (see the page's script). A small marker at the
+   top shows where to look, and a finger on a stone turns the ring instead of
+   scrolling the page. */
+.orbit.is-dial::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.35rem;
+  border: 0.38rem solid transparent;
+  border-top: 0.55rem solid #111;
+  border-bottom: 0;
+  translate: -50% 0;
+}
+
+.orbit.is-dial .orbit-link { touch-action: none; }
+
 /* ---------- the middle: the page title, or the article a stone stands for ---------- */
 
 .orbit-home {

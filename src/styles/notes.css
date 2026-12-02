@@ -163,7 +163,7 @@
   transition: filter 0.4s ease;
 }
 
-.note-postcard:hover .note-stamp img, .note-postcard.is-lit .note-stamp img { filter: none; }
+.note-postcard:hover:where(html:not(.is-touch) *) .note-stamp img, .note-postcard.is-lit .note-stamp img { filter: none; }
 
 .note-postmark {
   position: absolute;
@@ -386,7 +386,7 @@
   animation: note-in 0.45s ease both;
 }
 
-.note-card:hover, .note-card.is-lit { rotate: 0deg; transform: translateY(-3px); }
+.note-card:hover:where(html:not(.is-touch) *), .note-card.is-lit { rotate: 0deg; transform: translateY(-3px); }
 
 /* the dividing line down the middle of the back of a postcard */
 .note-card-left {
@@ -448,7 +448,7 @@
   transition: filter 0.4s ease;
 }
 
-.note-card:hover .note-card-stamp img, .note-card.is-lit .note-card-stamp img { filter: none; }
+.note-card:hover:where(html:not(.is-touch) *) .note-card-stamp img, .note-card.is-lit .note-card-stamp img { filter: none; }
 
 /* round postmark, overlapping the stamp */
 .note-card-mark {
@@ -526,7 +526,7 @@ a.note-card-name {
   text-underline-offset: 0.18em;
 }
 
-a.note-card-name::after { content: " ↗"; font-family: var(--body-font, sans-serif); font-size: 0.7rem; }
+a.note-card-name::after { content: " ↗︎"; font-family: var(--body-font, sans-serif); font-size: 0.7rem; }
 
 /* your reply, like a line added in a different pen */
 .note-card-reply {

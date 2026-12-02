@@ -174,7 +174,7 @@
   cursor: pointer;
 }
 
-.reading-spine:hover,
+.reading-spine:hover:where(html:not(.is-touch) *),
 .reading-spine.is-lit,
 .reading-spine:focus-visible {
   filter: grayscale(0);
@@ -439,7 +439,7 @@
   transition: opacity 0.15s ease, translate 0.2s ease;
 }
 
-.reading-spine:hover,
+.reading-spine:hover:where(html:not(.is-touch) *),
 .reading-spine.is-lit,
 .reading-spine:focus-visible {
   transform: translateY(-0.9rem) rotate(-2deg);
@@ -453,7 +453,7 @@
   right: 0;
 }
 
-.reading-spine:hover::after,
+.reading-spine:hover:where(html:not(.is-touch) *)::after,
 .reading-spine.is-lit::after,
 .reading-spine:focus-visible::after {
   opacity: 1;

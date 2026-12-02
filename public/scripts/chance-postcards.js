@@ -224,7 +224,7 @@ function renderBoard() {
     card.style.setProperty("--message-size", messageSize);
 
     const authorMarkup = websiteUrl
-      ? `<a href="${websiteUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(postcard.author)} ↗</a>`
+      ? `<a href="${websiteUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(postcard.author)} ↗︎</a>`
       : `<span>${escapeHtml(postcard.author)}</span>`;
 
     card.innerHTML = `

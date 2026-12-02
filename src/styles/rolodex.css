@@ -441,15 +441,64 @@ a.rx-title { text-decoration: underline; text-underline-offset: 0.18em; }
 /* Phones: the card is made as large as the screen allows and the stand is
    turned less to the side, so the description can stay on the card and be read. */
 @media (max-width: 40rem) {
-  .rx { --w: min(20rem, 66vw); }
-  .rx-wheel { left: 45%; transform: rotateX(-8deg) rotateY(-12deg); }   /* nudged left, clear of the letters */
+  .rx { --w: min(20rem, 68vw); }
+  .rx-wheel { transform: rotateX(-8deg) rotateY(-12deg); }   /* stays centred; the letters go underneath */
 
-  /* the letters stand over the edge of the stand here, so they get a paper backing */
-  .rx-letters {
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.08);
+  /* the letter index lies in a row above the stand, so nothing crowds the cards */
+  .rx-desk {
+    display: flex;
+    flex-direction: column;
   }
+
+  .rx-letters {
+    position: relative;
+    order: -1;
+    top: auto;
+    left: auto;
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+    padding: 0.2rem 0 0.9rem;
+    translate: none;
+    cursor: ew-resize;
+  }
+
+  .rx-letters button {
+    position: static;
+    width: min(1.8rem, calc((100vw - 2rem) / var(--n, 13)));
+    height: 2.2rem;
+    font-size: 0.9rem;
+    /* the swell rises instead of leaning out sideways */
+    translate: 0 calc(var(--k, 0) * -0.5rem);
+  }
+
+  .rx-letters button span { position: relative; }
+
+  /* the tick sits under the letter the wheel is on */
+  .rx-letters button[aria-current="true"]::before { content: none; }
+  .rx-letters button[aria-current="true"] span::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 0.3rem);
+    width: 0.7rem;
+    border-top: 2px solid #111;
+    translate: -50% 0;
+  }
+
+  /* who's filed under the letter: just below the row, in the middle */
+  .rx-letters button::after {
+    right: auto;
+    left: 50%;
+    top: calc(100% - 0.4rem);
+    max-width: min(18rem, 86vw);
+    text-align: center;
+    translate: -50% -0.3rem;
+  }
+
+  .rx-letters button.is-near::after,
+  .rx-letters button:focus-visible::after { translate: -50% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

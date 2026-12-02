@@ -32,7 +32,7 @@
   transition: rotate 0.35s ease, translate 0.35s ease;
 }
 
-.rc-item:hover,
+.rc-item:hover:where(html:not(.is-touch) *),
 .rc-item.is-lit,
 .rc-item:focus-within {
   rotate: 0deg;

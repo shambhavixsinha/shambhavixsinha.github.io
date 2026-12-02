@@ -168,7 +168,7 @@
     setText(detailEl, item.detail);
     if (item.link) {
       linkEl.href = item.link;
-      linkEl.textContent = `${item.linkLabel || "open"} ↗`;
+      linkEl.textContent = `${item.linkLabel || "open"} ↗︎`;
       linkEl.hidden = false;
     } else {
       linkEl.hidden = true;

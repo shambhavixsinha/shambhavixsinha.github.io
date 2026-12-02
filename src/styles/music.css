@@ -65,7 +65,7 @@
    (set from the pointer in music.js) lean it a little more toward the cursor.
    In the banner the record also stays out while its music plays. */
 
-.mx-shelf--albums .mx-card:hover,
+.mx-shelf--albums .mx-card:hover:where(html:not(.is-touch) *),
 .mx-shelf--albums .mx-card.is-lit,
 .mx-shelf--albums .mx-card:focus-visible { position: relative; z-index: 2; }   /* the record may pass over its neighbour */
 
@@ -92,10 +92,10 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(17, 17, 17, 0.25);
 }
 
-.mx-shelf--albums .music-card:hover .music-record,
+.mx-shelf--albums .music-card:hover:where(html:not(.is-touch) *) .music-record,
 .mx-shelf--albums .music-card.is-lit .music-record,
 .mx-shelf--albums .music-card:focus-visible .music-record,
-.mx-feature--vinyl:hover .music-record,
+.mx-feature--vinyl:hover:where(html:not(.is-touch) *) .music-record,
 .mx-feature--vinyl.is-lit .music-record,
 .mx-feature--vinyl .music-card:focus-visible .music-record,
 .mx-feature--vinyl.is-playing .music-record {
@@ -125,11 +125,11 @@
 
 /* while the featured mix plays, the CD keeps spinning */
 .mx-feature.is-playing .music-card-art--cd { animation: cdSpin 4.8s linear infinite; }
-.mx-feature:hover .music-card-art--cd, .mx-feature.is-lit .music-card-art--cd { animation: cdSpin 4.8s linear infinite; }
+.mx-feature:hover:where(html:not(.is-touch) *) .music-card-art--cd, .mx-feature.is-lit .music-card-art--cd { animation: cdSpin 4.8s linear infinite; }
 .mx-feature.is-playing .music-card-art,
-.mx-feature:hover .music-card-art, .mx-feature.is-lit .music-card-art { filter: grayscale(0); }
+.mx-feature:hover:where(html:not(.is-touch) *) .music-card-art, .mx-feature.is-lit .music-card-art { filter: grayscale(0); }
 .mx-feature.is-playing .music-record,
-.mx-feature:hover .music-record, .mx-feature.is-lit .music-record { filter: grayscale(0); }
+.mx-feature:hover:where(html:not(.is-touch) *) .music-record, .mx-feature.is-lit .music-record { filter: grayscale(0); }
 
 /* ---------- on repeat ---------- */
 
@@ -295,7 +295,7 @@
   outline-offset: 4px;
 }
 
-.mx-card:hover .mx-card-title,
+.mx-card:hover:where(html:not(.is-touch) *) .mx-card-title,
 .mx-card:focus-visible .mx-card-title {
   text-decoration: underline;
   text-decoration-thickness: 1px;

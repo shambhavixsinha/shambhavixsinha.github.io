@@ -55,7 +55,7 @@
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.typed-sheet:hover,
+.typed-sheet:hover:where(html:not(.is-touch) *),
 .typed-sheet.is-lit,
 .typed-sheet:focus-visible {
   transform: translateY(-0.6rem);
@@ -200,20 +200,20 @@
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.words-log-link:hover .words-log-title,
+.words-log-link:hover:where(html:not(.is-touch) *) .words-log-title,
 .words-log-link.is-lit .words-log-title,
 .words-log-link:focus-visible .words-log-title {
   font-style: italic;
   transform: translateX(0.3rem);
 }
 
-.words-log-link:hover .words-log-arrow,
+.words-log-link:hover:where(html:not(.is-touch) *) .words-log-arrow,
 .words-log-link.is-lit .words-log-arrow,
 .words-log-link:focus-visible .words-log-arrow {
   transform: translateX(0.4rem);
 }
 
-.words-log-link:hover .words-log-date,
+.words-log-link:hover:where(html:not(.is-touch) *) .words-log-date,
 .words-log-link.is-lit .words-log-date {
   color: #111;
 }
@@ -242,24 +242,31 @@
 }
 
 @media (max-width: 47.99rem) {
+  /* a smaller machine, so the archive starts on the first screen */
+  .typed,
+  .typed-desk { gap: 1.75rem; }
+
   .typed-machine {
-    width: min(100%, 21rem);
-    margin-top: 15rem;
+    width: min(100%, 12.5rem);
+    margin-top: 7.6rem;
   }
 
   .typed-sheet {
-    min-height: 14rem;
-    padding: 1rem 0.9rem 1.1rem;
+    left: 19%;
+    width: 66%;
+    min-height: 7.6rem;
+    gap: 0.4rem;
+    padding: 0.8rem 0.75rem 0.9rem;
   }
 
   .typed-sheet-title {
-    font-size: 1.02rem;
+    font-size: 0.95rem;
   }
 
   .words-log-link {
     grid-template-columns: minmax(0, 1fr) 1.5rem;
-    gap: 0.35rem 1rem;
-    padding: 1.25rem 0;
+    gap: 0.25rem 1rem;
+    padding: 0.95rem 0;
   }
 
   .words-log-year:empty {

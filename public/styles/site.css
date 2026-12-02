@@ -34,6 +34,7 @@ html,
 
 body {
   min-height: 100vh;
+  font-variant-emoji: text;              /* arrows and marks stay as type, never emoji */
   font-family: var(--body-font);
   color: var(--ink);
   background: var(--paper);
@@ -1569,7 +1570,7 @@ a {
   transition: transform 0.3s ease, filter 0.3s ease;
 }
 
-.music-card:hover,
+.music-card:hover:where(html:not(.is-touch) *),
 .music-card.is-lit,
 .music-card:focus-visible {
   transform: translateY(-2px);
@@ -1594,23 +1595,23 @@ a {
   line-height: 1.5;
 }
 
-.music-card:hover .music-card-art,
+.music-card:hover:where(html:not(.is-touch) *) .music-card-art,
 .music-card.is-lit .music-card-art,
 .music-card:focus-visible .music-card-art {
   transform: translateX(-6px) rotate(-1.5deg);
   box-shadow: 0 18px 30px rgba(17,17,17,0.18);
 }
 
-.music-card--playlist:hover .music-card-art--cd,
+.music-card--playlist:hover:where(html:not(.is-touch) *) .music-card-art--cd,
 .music-card--playlist.is-lit .music-card-art--cd,
 .music-card--playlist:focus-visible .music-card-art--cd,
-.music-card--playlist:hover .music-card-overlay,
+.music-card--playlist:hover:where(html:not(.is-touch) *) .music-card-overlay,
 .music-card--playlist.is-lit .music-card-overlay,
 .music-card--playlist:focus-visible .music-card-overlay {
   transform: translateX(-4px) rotate(-1.2deg);
 }
 
-.music-card--playlist:hover .music-card-art--cd,
+.music-card--playlist:hover:where(html:not(.is-touch) *) .music-card-art--cd,
 .music-card--playlist.is-lit .music-card-art--cd,
 .music-card--playlist:focus-visible .music-card-art--cd {
   transform: none;
@@ -1618,28 +1619,28 @@ a {
   animation: cdSpin 4.8s linear infinite;
 }
 
-.music-card--playlist:hover .music-card-art-wrap::before,
+.music-card--playlist:hover:where(html:not(.is-touch) *) .music-card-art-wrap::before,
 .music-card--playlist.is-lit .music-card-art-wrap::before,
 .music-card--playlist:focus-visible .music-card-art-wrap::before {
   translate: -4px 0;
   opacity: 0.52;
 }
 
-.music-card--playlist:hover .music-card-art-wrap::after,
+.music-card--playlist:hover:where(html:not(.is-touch) *) .music-card-art-wrap::after,
 .music-card--playlist.is-lit .music-card-art-wrap::after,
 .music-card--playlist:focus-visible .music-card-art-wrap::after {
   transform: translateX(-4px) rotate(-1.2deg);
   opacity: 0.9;
 }
 
-.music-card--playlist:hover .music-card-overlay,
+.music-card--playlist:hover:where(html:not(.is-touch) *) .music-card-overlay,
 .music-card--playlist.is-lit .music-card-overlay,
 .music-card--playlist:focus-visible .music-card-overlay {
   filter: drop-shadow(0 18px 24px rgba(17,17,17,0.18));
 }
 
 
-.music-card:hover .music-record,
+.music-card:hover:where(html:not(.is-touch) *) .music-record,
 .music-card.is-lit .music-record,
 .music-card:focus-visible .music-record {
   transform: translateY(-50%) translateX(32px) rotate(18deg);
@@ -2660,9 +2661,9 @@ html:root {
 .page-body .travel-stack-piece.is-dragging,
 .page-body .travel-note-card:hover,
 .page-body .travel-passport-card:hover img,
-.page-body .music-card:hover .music-card-art,
+.page-body .music-card:hover:where(html:not(.is-touch) *) .music-card-art,
 .page-body .music-card.is-lit .music-card-art,
-.page-body .music-card:hover .music-record,
+.page-body .music-card:hover:where(html:not(.is-touch) *) .music-record,
 .page-body .music-card.is-lit .music-record,
 .page-body .postcard-card:hover .postcard-stamp,
 .page-body .postcard-card:hover .postcard-stamp-art {

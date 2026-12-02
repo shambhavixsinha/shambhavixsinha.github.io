@@ -1290,9 +1290,9 @@ const postsByYear = Array.from(
               <div class="contact-elsewhere">
                 <p class="contact-label">Elsewhere</p>
                 <div class="contact-links">
-                  <a href="https://www.linkedin.com/in/shambhavixsinha/" rel="me noopener" target="_blank">LinkedIn <span aria-hidden="true">↗</span></a>
-                  <a href="https://shambhavisinha.substack.com/" rel="me noopener" target="_blank">Substack <span aria-hidden="true">↗</span></a>
-                  <a href="https://github.com/shambhavisinha" rel="me">GitHub <span aria-hidden="true">↗</span></a>
+                  <a href="https://www.linkedin.com/in/shambhavixsinha/" rel="me noopener" target="_blank">LinkedIn <span aria-hidden="true">↗︎</span></a>
+                  <a href="https://shambhavisinha.substack.com/" rel="me noopener" target="_blank">Substack <span aria-hidden="true">↗︎</span></a>
+                  <a href="https://github.com/shambhavisinha" rel="me">GitHub <span aria-hidden="true">↗︎</span></a>
                   <a href="/worlds">Explore the site <span aria-hidden="true">→</span></a>
                 </div>
               </div>
@@ -1420,7 +1420,7 @@ const postsByYear = Array.from(
                       {list.items.map((item) => (
                         <li>
                           <span>{item.what}</span>
-                          {item.where && (item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.where} ↗</a> : <em>{item.where}</em>)}
+                          {item.where && (item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.where} ↗︎</a> : <em>{item.where}</em>)}
                         </li>
                       ))}
                     </ul>
@@ -1431,7 +1431,7 @@ const postsByYear = Array.from(
               {
                 world.about?.more && (
                   <p class="about-me-more">
-                    <a href={world.about.more.url} target="_blank" rel="noreferrer">{world.about.more.label} <span aria-hidden="true">↗</span></a>
+                    <a href={world.about.more.url} target="_blank" rel="noreferrer">{world.about.more.label} <span aria-hidden="true">↗︎</span></a>
                   </p>
                 )
               }
@@ -1444,7 +1444,7 @@ const postsByYear = Array.from(
                       {world.about.currently.map((item) => (
                         <li>
                           <span>{item.what}</span>
-                          {item.where && (item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.where} ↗</a> : <em>{item.where}</em>)}
+                          {item.where && (item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.where} ↗︎</a> : <em>{item.where}</em>)}
                         </li>
                       ))}
                     </ul>
@@ -1464,7 +1464,7 @@ const postsByYear = Array.from(
                             <Tag class="about-me-project" {...(project.url ? { href: project.url, target: "_blank", rel: "noreferrer" } : {})}>
                               <span class="about-me-project-year">{project.year}</span>
                               <span class="about-me-project-body">
-                                <strong>{project.title}{project.url && <span aria-hidden="true"> ↗</span>}</strong>
+                                <strong>{project.title}{project.url && <span aria-hidden="true"> ↗︎</span>}</strong>
                                 {project.text && <small>{project.text}</small>}
                               </span>
                             </Tag>
@@ -1491,37 +1491,59 @@ const postsByYear = Array.from(
             const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             const finePointer = window.matchMedia("(pointer: fine)");
 
-            if (stage && !reduceMotion.matches && finePointer.matches) {
-              const resetParallax = () => {
-                stage.style.setProperty("--about-bird-x", "0px");
-                stage.style.setProperty("--about-bird-y", "0px");
-                stage.style.setProperty("--about-bird-halftone-x", "0px");
-                stage.style.setProperty("--about-bird-halftone-y", "0px");
-                stage.style.setProperty("--about-solid-x", "0px");
-                stage.style.setProperty("--about-solid-y", "0px");
-                stage.style.setProperty("--about-wordmark-x", "0px");
-                stage.style.setProperty("--about-wordmark-y", "0px");
-              };
+            // The four layers shift against each other. `x` and `y` run from -1 to 1.
+            const shift = (x: number, y: number, reach: number) => {
+              if (!stage) return;
+              const birdX = Math.max(-reach, Math.min(reach, x * reach));
+              const birdY = Math.max(-reach, Math.min(reach, y * reach));
+              stage.style.setProperty("--about-bird-x", `${birdX.toFixed(2)}px`);
+              stage.style.setProperty("--about-bird-y", `${birdY.toFixed(2)}px`);
+              stage.style.setProperty("--about-bird-halftone-x", `${(birdX * 0.72).toFixed(2)}px`);
+              stage.style.setProperty("--about-bird-halftone-y", `${(birdY * 0.68).toFixed(2)}px`);
+              stage.style.setProperty("--about-solid-x", `${(birdX * -0.45).toFixed(2)}px`);
+              stage.style.setProperty("--about-solid-y", `${(birdY * -0.35).toFixed(2)}px`);
+              stage.style.setProperty("--about-wordmark-x", `${(birdX * 0.35).toFixed(2)}px`);
+              stage.style.setProperty("--about-wordmark-y", `${(birdY * 0.3).toFixed(2)}px`);
+            };
 
+            if (stage && !reduceMotion.matches && finePointer.matches) {
+              // a mouse: the layers follow the pointer
               stage.addEventListener("pointermove", (event) => {
                 const bounds = stage.getBoundingClientRect();
-                const horizontal = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
-                const vertical = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
-                const birdX = Math.max(-3, Math.min(3, horizontal * 3));
-                const birdY = Math.max(-3, Math.min(3, vertical * 3));
-
-                stage.style.setProperty("--about-bird-x", `${birdX.toFixed(2)}px`);
-                stage.style.setProperty("--about-bird-y", `${birdY.toFixed(2)}px`);
-                stage.style.setProperty("--about-bird-halftone-x", `${(birdX * 0.72).toFixed(2)}px`);
-                stage.style.setProperty("--about-bird-halftone-y", `${(birdY * 0.68).toFixed(2)}px`);
-                stage.style.setProperty("--about-solid-x", `${(birdX * -0.45).toFixed(2)}px`);
-                stage.style.setProperty("--about-solid-y", `${(birdY * -0.35).toFixed(2)}px`);
-                stage.style.setProperty("--about-wordmark-x", `${(birdX * 0.35).toFixed(2)}px`);
-                stage.style.setProperty("--about-wordmark-y", `${(birdY * 0.3).toFixed(2)}px`);
+                shift(((event.clientX - bounds.left) / bounds.width - 0.5) * 2, ((event.clientY - bounds.top) / bounds.height - 0.5) * 2, 3);
               });
+              stage.addEventListener("pointerleave", () => shift(0, 0, 3));
+              stage.addEventListener("pointercancel", () => shift(0, 0, 3));
+            } else if (stage && !reduceMotion.matches) {
+              // a touch screen: the layers drift slowly on their own, slide apart as the page
+              // scrolls, and lean toward a finger while it is on the screen
+              let fingerX = 0, fingerY = 0, x = 0, y = 0;
+              const follow = (event: TouchEvent) => {
+                const touch = event.touches[0];
+                if (!touch) return;
+                fingerX = (touch.clientX / window.innerWidth - 0.5) * 2;
+                fingerY = (touch.clientY / window.innerHeight - 0.5) * 2;
+              };
+              const letGo = () => { fingerX = 0; fingerY = 0; };
+              document.addEventListener("touchstart", follow, { passive: true });
+              document.addEventListener("touchmove", follow, { passive: true });
+              document.addEventListener("touchend", letGo, { passive: true });
+              document.addEventListener("touchcancel", letGo, { passive: true });
 
-              stage.addEventListener("pointerleave", resetParallax);
-              stage.addEventListener("pointercancel", resetParallax);
+              const frame = (now: number) => {
+                const bounds = stage.getBoundingClientRect();
+                if (bounds.bottom > 0 && bounds.top < window.innerHeight) {
+                  const t = now / 1000;
+                  const scrolled = Math.max(-1, Math.min(1, -bounds.top / Math.max(1, bounds.height)));
+                  const wantX = Math.sin(t * 0.45) * 0.45 + fingerX * 0.8;
+                  const wantY = Math.cos(t * 0.33) * 0.35 + fingerY * 0.5 + scrolled * 1.4;
+                  x += (wantX - x) * 0.06;
+                  y += (wantY - y) * 0.06;
+                  shift(x, y, 7);
+                }
+                requestAnimationFrame(frame);
+              };
+              requestAnimationFrame(frame);
             }
           </script>
         )
@@ -1787,11 +1809,15 @@ const postsByYear = Array.from(
                     if (index) {
                       const REACH = 30;   // px: how far the swell spreads
                       let scrubbing = false, last = null;
-                      const feel = (y) => {
+                      // on phones the index lies in a row, so the finger is followed left to right
+                      const sideways = () => getComputedStyle(index).flexDirection === "row";
+                      const feel = (point) => {
+                        const flat = sideways();
+                        const y = point == null ? null : flat ? point.clientX : point.clientY;
                         let nearest = null, best = Infinity;
                         jumps.forEach((button) => {
                           const box = button.getBoundingClientRect();
-                          const distance = y == null ? Infinity : Math.abs(y - (box.top + box.height / 2));
+                          const distance = y == null ? Infinity : Math.abs(y - (flat ? box.left + box.width / 2 : box.top + box.height / 2));
                           button.style.setProperty("--k", y == null ? "0" : Math.exp(-(distance * distance) / (2 * REACH * REACH)).toFixed(3));
                           if (distance < best) { best = distance; nearest = button; }
                         });
@@ -1799,7 +1825,7 @@ const postsByYear = Array.from(
                         return nearest;
                       };
                       const scrub = (event) => {
-                        const nearest = feel(event.clientY);
+                        const nearest = feel(event);
                         if (scrubbing && nearest && nearest !== last) { last = nearest; jumpTo(nearest); }
                       };
                       index.addEventListener("pointerdown", (event) => {
@@ -2185,6 +2211,7 @@ const postsByYear = Array.from(
                           if (!want && speed < 0.02) speed = 0;              // and come to a full stop
                           angle += speed * dt;
                         }
+                        pass();
                         paint();
                         requestAnimationFrame(frame);
                       };
@@ -2213,6 +2240,74 @@ const postsByYear = Array.from(
                       }));
                       centre.addEventListener("pointerenter", () => { if (shown) hold(shown); });
                       centre.addEventListener("pointerleave", () => release());
+
+                      // ---- Touch screens: the ring is a dial ----
+                      // There's no hover, so the top of the circle is the place to look (a small
+                      // marker shows it). Whichever stone is passing the top is in colour with its
+                      // article named in the middle; drag a finger round the ring to turn it, and it
+                      // settles with the nearest stone at the top. Tapping a stone still brings it up.
+                      const outer = rings[0];
+                      const atTop = () => outer.stones.reduce((a, b) => (Math.abs(fromTop(outer, b)) < Math.abs(fromTop(outer, a)) ? b : a));
+                      let dial = false, drag = null, passing = null;
+                      const startDial = () => {
+                        if (dial) return;
+                        dial = true;
+                        root.classList.add("is-dial");
+                        if (angle === 0) angle = -180 / outer.stones.length;     // start with the top free, the title showing
+                      };
+                      // where a finger is: degrees clockwise from the top, and how far out (1 = the circle's edge)
+                      const finger = (touch) => {
+                        const box = root.getBoundingClientRect();
+                        const x = touch.clientX - (box.left + box.width / 2);
+                        const y = touch.clientY - (box.top + box.height / 2);
+                        return { deg: Math.atan2(x, -y) * 180 / Math.PI, out: Math.hypot(x, y) / (box.width / 2) };
+                      };
+                      root.addEventListener("touchstart", (event) => {
+                        startDial();
+                        if (event.touches.length !== 1) return;
+                        const at = finger(event.touches[0]);
+                        if (at.out < 0.5 || at.out > 1.12) return;                // the middle is left for scrolling and the title
+                        drag = { last: at.deg, turned: 0 };
+                      }, { passive: true });
+                      root.addEventListener("touchmove", (event) => {
+                        if (!drag) return;
+                        if (event.cancelable) event.preventDefault();             // turning the dial, not scrolling the page
+                        const at = finger(event.touches[0]);
+                        const step = ((at.deg - drag.last + 540) % 360) - 180;
+                        drag.last = at.deg;
+                        drag.turned += Math.abs(step);
+                        if (drag.turned < 2) return;
+                        clearTimeout(resume);
+                        seek = null; picked = null; passing = null;
+                        angle += step;
+                        held = atTop();
+                        show(held);
+                      }, { passive: false });
+                      const drop = () => {
+                        if (!drag) return;
+                        const turned = drag.turned >= 2;
+                        drag = null;
+                        if (!turned) return;
+                        const stone = atTop();
+                        hold(stone);
+                        picked = stone;
+                        seek = angle - fromTop(outer, stone);
+                        release(7000);
+                      };
+                      root.addEventListener("touchend", drop);
+                      root.addEventListener("touchcancel", drop);
+                      if (window.matchMedia("(hover: none), (pointer: coarse)").matches) startDial();
+                      // while the ring turns by itself, the stone passing the top has its moment
+                      const pass = () => {
+                        if (!dial || still || held || drag || seek != null) return;
+                        const stone = atTop();
+                        if (Math.abs(fromTop(outer, stone)) < 9) {
+                          if (shown !== stone) { show(stone); passing = stone; }
+                        } else if (passing && shown === passing) {
+                          clear();
+                          passing = null;
+                        }
+                      };
 
                       paint();
                       requestAnimationFrame(frame);
@@ -2814,7 +2909,7 @@ const postsByYear = Array.from(
                       <p class="mx-feature-note" data-mx-feature-note hidden={!spotifyFeatured.note}>{spotifyFeatured.note}</p>
                       <div class="mx-feature-actions">
                         <button type="button" class="mx-play" data-mx-play={spotifyFeatured.embedUrl || ""} aria-controls="mx-player" aria-expanded="false" hidden={!spotifyFeatured.embedUrl}>
-                          <span aria-hidden="true">▶</span> play here
+                          <span aria-hidden="true">▶︎</span> play here
                         </button>
                       </div>
                       <div class="mx-player" id="mx-player" data-mx-player hidden></div>
@@ -2954,7 +3049,7 @@ const postsByYear = Array.from(
             {
               substackFeed.publicationUrl && (
                 <p class="typed-archive">
-                  <a href={substackFeed.publicationUrl} target="_blank" rel="noreferrer">the full archive, on Substack ↗</a>
+                  <a href={substackFeed.publicationUrl} target="_blank" rel="noreferrer">the full archive, on Substack ↗︎</a>
                 </p>
               )
             }
@@ -3033,7 +3128,7 @@ const postsByYear = Array.from(
                       </div>
                       {
                         paper.url && (
-                          <a href={paper.url} target="_blank" rel="noreferrer">Read paper <span aria-hidden="true">↗</span></a>
+                          <a href={paper.url} target="_blank" rel="noreferrer">Read paper <span aria-hidden="true">↗︎</span></a>
                         )
                       }
                     </article>

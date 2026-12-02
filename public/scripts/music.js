@@ -22,7 +22,7 @@
     player.replaceChildren();
     player.hidden = true;
     feature.classList.remove("is-playing");
-    button.innerHTML = '<span aria-hidden="true">▶</span> play here';
+    button.innerHTML = '<span aria-hidden="true">▶︎</span> play here';
     button.setAttribute("aria-expanded", "false");
   };
   button?.addEventListener("click", () => {
@@ -147,4 +147,29 @@
   };
   document.querySelectorAll(".mx-shelf--albums .mx-card").forEach(lean);
   lean(art);
+
+  // ---- 4. touch screens: records tip as the page scrolls ----
+  // There's no cursor to lean toward, so a record that is out of its sleeve (the row in
+  // the middle of the screen, see touch-focus.js) tips back and forth with its place on
+  // the screen: forward as it comes up from the bottom, back as it leaves at the top.
+  let tipping = false;
+  const tip = () => {
+    tipping = false;
+    if (!document.documentElement.classList.contains("is-touch")) return;
+    const mid = window.innerHeight / 2;
+    document.querySelectorAll(".mx-shelf--albums .mx-card, [data-mx-feature-art]").forEach((zone) => {
+      const disc = zone.querySelector(".music-record");
+      if (!disc) return;
+      const box = zone.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) return;
+      const y = Math.max(-1, Math.min(1, (box.top + box.height / 2 - mid) / mid));   // -1 top of screen … 1 bottom
+      disc.style.setProperty("--tilt-x", `${(-y * 26).toFixed(1)}deg`);
+      disc.style.setProperty("--tilt-y", `${(y * 14).toFixed(1)}deg`);
+    });
+  };
+  document.addEventListener("scroll", () => {
+    if (tipping) return;
+    tipping = true;
+    requestAnimationFrame(tip);
+  }, { passive: true });
 })();
