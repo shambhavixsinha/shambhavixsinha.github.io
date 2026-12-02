@@ -1,1 +1,18 @@
 node_modules
+
+# built by "npm run build" (GitHub builds its own copy when you push)
+dist/
+.astro/
+
+# working files that don't belong on GitHub
+_to_delete/
+pre-redesign/
+design-snapshots/
+notes-backend/
+*.psd
+.DS_Store
+
+# tools
+.agents/
+.hallmark/
+skills-lock.json

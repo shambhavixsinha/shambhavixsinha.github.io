@@ -17,11 +17,6 @@
   border-bottom: var(--rule-film-thin) solid color-mix(in oklch, var(--color-film-ink) 22%, transparent);
 }
 
-.photos-film-page .back-link,
-.photos-film-page .page-kicker {
-  grid-column: 1 / -1;
-}
-
 .photos-film-page .page-title {
   min-width: 0;
   max-width: 11ch;
@@ -41,22 +36,6 @@
   font-family: var(--font-film-body);
   font-size: clamp(1.05rem, 1.8vw, 1.35rem);
   line-height: 1.42;
-}
-
-.photos-film-page .page-meta {
-  grid-column: 2;
-  margin-top: var(--space-film-md);
-}
-
-.photos-film-page .page-meta span {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  font-family: var(--font-film-label);
-  font-size: var(--text-film-xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .film-archive {
@@ -377,7 +356,6 @@
 
   .photos-film-page .page-title,
   .photos-film-page .page-lede,
-  .photos-film-page .page-meta,
   .film-archive-head > p {
     grid-column: 1;
   }
@@ -689,158 +667,6 @@ body:has(.photos-film-page) {
   line-height: 1.45;
 }
 
-.film-strip-horizontal {
-  position: relative;
-  max-width: 58rem;
-  margin-inline: auto;
-  padding: var(--space-film-strip) var(--space-film-md);
-  background: var(--color-film-stock);
-  color: var(--color-film-paper);
-  transform-origin: left center;
-}
-
-.film-album-head {
-  max-width: min(84vw, 96rem);
-}
-
-.film-album-panel.is-unrolling .film-strip-horizontal {
-  animation: film-unroll var(--dur-film-long) var(--ease-film-out) both;
-}
-
-.film-strip-horizontal::before,
-.film-strip-horizontal::after {
-  content: "";
-  position: absolute;
-  inset-inline: var(--space-film-xs);
-  height: 0.66rem;
-  background: repeating-linear-gradient(
-    to right,
-    transparent 0 0.42rem,
-    var(--color-film-paper) 0.42rem 1.02rem,
-    transparent 1.02rem 1.44rem
-  );
-}
-
-.film-strip-horizontal::before {
-  top: 0.64rem;
-}
-
-.film-strip-horizontal::after {
-  bottom: 0.64rem;
-}
-
-.film-strip-horizontal ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-film-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.film-strip-horizontal li {
-  min-width: 0;
-}
-
-.film-frame-button {
-  display: grid;
-  gap: var(--space-film-xs);
-  width: 100%;
-  min-width: 0;
-  min-height: 4.5rem;
-  padding: var(--space-film-2xs);
-  border: var(--rule-film-thin) solid transparent;
-  border-radius: 0;
-  outline: 0.16rem solid transparent;
-  outline-offset: 0.12rem;
-  background: transparent;
-  color: var(--color-film-paper);
-  font: inherit;
-  cursor: pointer;
-  transition: transform var(--dur-film-micro) var(--ease-film-out), opacity var(--dur-film-short) var(--ease-film-out);
-}
-
-.film-frame-button:focus-visible {
-  outline-color: var(--color-film-label);
-}
-
-.film-frame-button:active {
-  transform: translateY(0.08rem);
-}
-
-.film-frame-button:disabled,
-.film-frame-button[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.film-frame-button[data-state="loading"] {
-  opacity: 0.68;
-  cursor: progress;
-}
-
-.film-frame-button[data-state="error"] {
-  border-color: var(--color-film-error);
-}
-
-.film-frame-button[data-state="success"] {
-  border-color: color-mix(in oklch, var(--color-film-success) 38%, transparent);
-}
-
-.film-frame-button .film-image-window {
-  position: relative;
-  display: block;
-  min-width: 0;
-  aspect-ratio: 4 / 3;
-  background: var(--color-film-stock-soft);
-}
-
-.film-frame-button .film-image-window img {
-  filter: none;
-  transition: none;
-}
-
-.film-frame-button[data-state="loading"] .film-image-window::after,
-.film-frame-button[data-state="error"] .film-image-window::after {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in oklch, var(--color-film-stock) 84%, transparent);
-  color: var(--color-film-paper);
-  font-family: var(--font-film-label);
-  font-size: var(--text-film-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.film-frame-button[data-state="loading"] .film-image-window::after {
-  content: "Loading";
-}
-
-.film-frame-button[data-state="error"] .film-image-window::after {
-  content: "Unavailable";
-}
-
-.film-frame-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-film-2xs);
-  min-width: 0;
-  color: var(--color-film-paper);
-  font-family: var(--font-film-label);
-  font-size: var(--text-film-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.film-frame-caption span:last-child {
-  overflow: hidden;
-  color: var(--color-film-label);
-  text-overflow: ellipsis;
-}
-
 /* Shelf cartridges mirror the expanded cartridge's tall, narrow footprint. */
 .film-roll-trigger .film-roll-canister {
   justify-self: center;
@@ -998,26 +824,10 @@ button.film-connected-canister:active {
   color: var(--color-film-muted);
 }
 
-@keyframes film-unroll {
-  from {
-    opacity: 0.24;
-    transform: scaleX(0.08);
-  }
-
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
 
 @media (hover: hover) and (pointer: fine) {
   .film-roll-trigger:hover {
     background: color-mix(in oklch, var(--color-film-label) 16%, transparent);
-  }
-
-  .film-frame-button:hover .film-image-window img,
-  .film-frame-button:focus-visible .film-image-window img {
-    filter: grayscale(0.08) sepia(0.04) contrast(1);
   }
 
   .film-viewer-close:hover {
@@ -1061,675 +871,796 @@ button.film-connected-canister:active {
   .film-viewer-close {
     transition-duration: 0.01ms;
   }
-
-  .film-album-panel.is-unrolling .film-strip-horizontal {
-    animation: film-unroll-reduced 120ms linear both;
-  }
-
-  @keyframes film-unroll-reduced {
-    from { opacity: 0.35; }
-    to { opacity: 1; }
-  }
 }
 
-/* Detailed 35 mm canister study: black rims, raised spindle, yellow stock, torn leader. */
-.film-roll-canister {
-  position: relative;
-  display: block;
-  width: clamp(6.5rem, 76%, 8rem);
-  height: 13rem;
-  min-height: 0;
-  margin-inline: auto;
-  background: transparent;
-  box-shadow: none;
-  color: var(--color-film-paper);
-  overflow: visible;
+/* ==========================================================================
+   Film roll v2 — one physical object, left to right:
+   cartridge → film (edge print, sprockets, 3:2 frames) → film wound into a coil.
+   Motion: the cartridge drops in, the film feeds out of its slot, frames
+   develop one by one, and the coil turns as the film is dragged.
+   ========================================================================== */
+
+@property --film-feed-spin {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
 }
 
-.film-roll-canister::before {
-  content: "";
-  position: absolute;
-  inset: 1.1rem 4% 0.3rem;
-  border-radius: 1rem;
-  background: color-mix(in oklch, var(--color-film-ink) 25%, transparent);
-  filter: blur(0.3rem);
-  opacity: 0.4;
-  transform: translateY(0.22rem);
+.film-archive {
+  --film-h: clamp(15rem, 19vw, 18rem);
+  --film-strip-h: calc(var(--film-h) - 2.5rem);
+  --film-rebate: clamp(1.85rem, 2.3vw, 2.25rem);
+  --film-gap: 0.6rem;
+  --film-stock-top: #191918;
+  --film-stock-mid: #0b0b0b;
+  --film-hole: var(--paper, #e9e9e9);
+  --film-edge-ink: rgba(236, 235, 231, 0.55);
+  --film-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --film-ease-in: cubic-bezier(0.64, 0, 0.78, 0);
 }
 
-.film-canister-tab {
-  position: absolute;
-  z-index: 1;
-  top: 1.45rem;
-  right: 1%;
-  width: 12%;
-  height: 8.45rem;
-  border-radius: 0.2rem 0.75rem 0.65rem 0.2rem;
-  background: linear-gradient(90deg, var(--color-film-tab), var(--film-canister-label-deep));
-  box-shadow: inset -0.18rem 0 0 color-mix(in oklch, var(--color-film-ink) 18%, transparent);
-  clip-path: polygon(15% 0, 78% 3%, 100% 12%, 92% 90%, 72% 100%, 9% 94%, 0 16%);
-}
-
-.film-canister-tab::before {
-  content: "";
-  position: absolute;
-  top: 0.28rem;
-  left: 41%;
-  width: 0.35rem;
-  height: 0.68rem;
-  border-radius: 50%;
-  background: var(--color-film-paper-soft);
-  box-shadow: inset 0 0 0 0.08rem color-mix(in oklch, var(--color-film-ink) 22%, transparent);
-}
-
-.film-canister-top {
-  position: absolute;
-  z-index: 4;
-  top: 0.25rem;
-  left: 10%;
-  width: 78%;
-  height: 2.35rem;
-  border: 0.12rem solid var(--color-film-plastic-hi);
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 42%,
-    var(--color-film-plastic-hi) 0 36%,
-    var(--color-film-plastic) 37% 64%,
-    var(--color-film-plastic-hi) 65% 79%,
-    var(--color-film-plastic) 80% 100%
-  );
-  box-shadow: 0 0.16rem 0.22rem color-mix(in oklch, var(--color-film-ink) 35%, transparent);
-}
-
-.film-canister-hub {
-  position: absolute;
-  top: -0.92rem;
-  left: 34%;
-  width: 32%;
-  height: 1.55rem;
-  border: 0.12rem solid var(--color-film-plastic-hi);
-  border-radius: 0.75rem 0.75rem 0.45rem 0.45rem;
-  background: linear-gradient(90deg, var(--color-film-plastic), var(--color-film-plastic-hi), var(--color-film-plastic));
-  box-shadow: inset 0 0.13rem 0 color-mix(in oklch, var(--color-film-paper) 7%, transparent);
-}
-
-.film-canister-body {
-  position: absolute;
-  z-index: 2;
-  top: 1.45rem;
-  right: 7%;
-  bottom: 0.82rem;
-  left: 5%;
-  overflow: hidden;
-  border-radius: 0.88rem 0.82rem 0.72rem 0.72rem;
-  background: var(--color-film-yellow);
-  box-shadow:
-    inset 0.38rem 0 0 color-mix(in oklch, var(--color-film-paper) 20%, transparent),
-    inset -0.38rem 0 0 color-mix(in oklch, var(--color-film-ink) 22%, transparent),
-    inset 0 -0.2rem 0 color-mix(in oklch, var(--color-film-ink) 18%, transparent);
-}
-
-/* Album-specific label stock; plastic and film remain consistent across rolls. */
-.film-roll-canister {
-  --film-canister-label: var(--color-film-yellow);
-  --film-canister-label-deep: var(--color-film-yellow-deep);
-}
-
-.film-roll-canister--variant-1 {
-  --film-canister-label: var(--color-film-roll-coral);
-  --film-canister-label-deep: var(--color-film-roll-coral-deep);
-}
-
-.film-roll-canister--variant-2 {
-  --film-canister-label: var(--color-film-roll-blue);
-  --film-canister-label-deep: var(--color-film-roll-blue-deep);
-}
-
-.film-roll-canister--variant-3 {
-  --film-canister-label: var(--color-film-roll-green);
-  --film-canister-label-deep: var(--color-film-roll-green-deep);
-}
-
-.film-roll-canister--variant-4 {
-  --film-canister-label: var(--color-film-roll-violet);
-  --film-canister-label-deep: var(--color-film-roll-violet-deep);
-}
-
-.film-canister-tab {
-  background: linear-gradient(90deg, var(--color-film-tab), var(--film-canister-label-deep));
-}
-
-.film-canister-body {
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklch, var(--film-canister-label-deep) 88%, var(--color-film-ink)) 0%,
-    var(--film-canister-label-deep) 10%,
-    var(--film-canister-label) 30%,
-    color-mix(in oklch, var(--film-canister-label) 96%, var(--color-film-paper)) 50%,
-    var(--film-canister-label) 70%,
-    var(--film-canister-label-deep) 90%,
-    color-mix(in oklch, var(--film-canister-label-deep) 84%, var(--color-film-ink)) 100%
-  );
-}
-
-.film-label-speed,
-.film-label-exp {
-  color: var(--film-canister-label);
-}
-
-.film-canister-body::before {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  right: 0;
-  width: 0.34rem;
-  height: 100%;
-  background: linear-gradient(to right, color-mix(in oklch, var(--color-film-ink) 28%, transparent), transparent);
-  opacity: 0.5;
-}
-
-.film-canister-torn-flap {
-  position: absolute;
-  z-index: 4;
-  top: -0.1rem;
-  bottom: -0.1rem;
-  left: -0.15rem;
-  width: 30%;
-  overflow: hidden;
-  background: var(--color-film-plastic);
-  clip-path: polygon(8% 0, 100% 4%, 100% 100%, 13% 96%, 0 86%, 7% 66%, 0 44%, 9% 27%);
-  box-shadow: inset -0.22rem 0 0 color-mix(in oklch, var(--color-film-paper) 10%, transparent);
-}
-
-.film-canister-torn-flap::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(105deg, transparent 0 0.34rem, color-mix(in oklch, var(--color-film-paper) 9%, transparent) 0.34rem 0.4rem);
-  opacity: 0.28;
-}
-
-.film-label-speed,
-.film-label-exp {
-  position: absolute;
-  z-index: 1;
-  left: 18%;
-  width: 32%;
-  overflow: hidden;
-  color: var(--color-film-yellow);
-  font-family: var(--font-film-label);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-.film-label-speed {
-  top: 0.7rem;
-  font-size: clamp(1.25rem, 2.1vw, 1.8rem);
-}
-
-.film-label-exp {
-  right: 12%;
-  bottom: 0.65rem;
-  left: auto;
-  width: 38%;
-  font-size: clamp(0.62rem, 1.35vw, 0.9rem);
-}
-
-.film-canister-yellow {
-  position: absolute;
-  inset: 0 0 0 27%;
-  overflow: hidden;
-  background:
-    repeating-linear-gradient(to bottom, transparent 0 0.36rem, color-mix(in oklch, var(--color-film-plastic) 72%, transparent) 0.36rem 0.42rem, transparent 0.42rem 0.75rem) bottom / 100% 1.7rem no-repeat,
-    var(--color-film-yellow);
-  color: var(--color-film-plastic);
-}
-
-.film-label-brand,
-.film-label-number,
-.film-label-spec,
-.film-label-process {
-  position: absolute;
-  z-index: 1;
-  overflow: hidden;
-  font-family: var(--font-film-label);
-  font-weight: 700;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-.film-label-brand {
-  top: 0.85rem;
-  left: 4%;
-  width: 18%;
-  font-size: clamp(0.62rem, 1.3vw, 0.82rem);
-  letter-spacing: 0.05em;
-}
-
-.film-label-number {
-  top: 0.62rem;
-  right: 3%;
-  width: 27%;
-  font-size: clamp(1.2rem, 2.55vw, 2rem);
-  letter-spacing: -0.08em;
-  line-height: 0.8;
-}
-
-.film-label-spec {
-  top: 0.58rem;
-  left: 29%;
-  width: 25%;
-  max-height: 4.6rem;
-  font-size: clamp(0.46rem, 1vw, 0.64rem);
-  letter-spacing: 0.05em;
-  line-height: 1;
-}
-
-.film-label-process {
-  bottom: 2rem;
-  left: 57%;
-  width: 34%;
-  color: color-mix(in oklch, var(--color-film-plastic) 78%, transparent);
-  font-size: clamp(0.4rem, 0.85vw, 0.54rem);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
-.film-label-roll-name {
-  position: absolute;
-  right: 0.26rem;
-  bottom: 0.18rem;
-  left: 0.26rem;
-  z-index: 2;
-  overflow: hidden;
-  color: var(--color-film-plastic);
-  font-family: var(--font-film-label);
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: center;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.film-canister-bottom {
-  position: absolute;
-  z-index: 4;
-  right: 6%;
-  bottom: 0.14rem;
-  left: 4%;
-  height: 1.15rem;
-  border: 0.12rem solid var(--color-film-plastic-hi);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 34%, var(--color-film-plastic-hi) 0 35%, var(--color-film-plastic) 36% 79%, var(--color-film-plastic-hi) 80% 100%);
-  box-shadow: 0 0.12rem 0.22rem color-mix(in oklch, var(--color-film-ink) 30%, transparent);
-}
-
-@media (min-width: 48rem) {
-  .film-roll-canister {
-    height: 14rem;
-  }
-
-  .film-label-roll-name {
-    font-size: 0.62rem;
-  }
-}
-
-/* Mechanical canister reconstruction: thin rims, curved shell, open spool. */
-.film-roll-canister {
-  width: clamp(7.2rem, 82%, 9rem);
-  height: 13rem;
-  margin-inline: auto;
-  overflow: visible;
-}
-
-.film-roll-canister::before {
-  inset: 1.55rem 2% 0.2rem;
-  border-radius: 1rem;
-  background: color-mix(in oklch, var(--color-film-ink) 22%, transparent);
-  filter: blur(0.28rem);
-  opacity: 0.28;
-  transform: translateY(0.12rem);
-}
-
-.film-canister-tab {
-  top: 1.55rem;
-  right: -3%;
-  width: 15%;
-  height: 7.6rem;
-  border-radius: 0 0.5rem 0.5rem 0;
-  background: linear-gradient(90deg, var(--color-film-tab), var(--film-canister-label-deep));
-  box-shadow: none;
-  clip-path: polygon(12% 0, 76% 3%, 100% 8%, 96% 92%, 72% 100%, 8% 96%, 0 12%);
-}
-
-.film-canister-tab::before {
-  top: 0.35rem;
-  right: 16%;
-  left: auto;
-  width: 0.32rem;
-  height: 0.7rem;
-  border-radius: 0.08rem;
-  background: var(--color-film-paper-soft);
-  box-shadow: inset 0 0 0 0.06rem color-mix(in oklch, var(--color-film-ink) 24%, transparent);
-}
-
-.film-canister-top {
-  top: 0.6rem;
-  left: 4%;
-  z-index: 5;
-  width: 92%;
-  height: 1.35rem;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 48%,
-    var(--color-film-plastic) 0 48%,
-    var(--color-film-plastic-hi) 49% 64%,
-    var(--color-film-plastic) 65% 100%
-  );
-  box-shadow: none;
-}
-
-.film-canister-recess {
-  position: absolute;
-  z-index: 1;
-  top: 0.2rem;
-  left: 24%;
-  width: 52%;
-  height: 0.82rem;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 42%,
-    var(--color-film-overlay) 0 37%,
-    var(--color-film-plastic-hi) 38% 63%,
-    var(--color-film-plastic) 64% 100%
-  );
-}
-
-.film-canister-hub {
-  top: -1.28rem;
-  left: 37%;
-  z-index: 6;
-  width: 26%;
-  height: 2rem;
-  border: 0;
-  border-radius: 0.55rem 0.55rem 0.38rem 0.38rem;
-  background: linear-gradient(90deg, var(--color-film-plastic), var(--color-film-plastic-hi) 50%, var(--color-film-plastic));
-  box-shadow: inset 0 0.12rem 0 color-mix(in oklch, var(--color-film-paper) 8%, transparent);
-}
-
-.film-canister-hub::before {
-  content: "";
-  position: absolute;
-  top: -0.14rem;
-  right: 7%;
-  left: 7%;
-  height: 0.58rem;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 52%,
-    var(--color-film-overlay) 0 50%,
-    var(--color-film-plastic-hi) 51% 73%,
-    var(--color-film-plastic) 74% 100%
-  );
-  box-shadow: inset 0 0.06rem 0 color-mix(in oklch, var(--color-film-paper) 10%, transparent);
-}
-
-.film-canister-body {
-  top: var(--space-film-canister-top);
-  right: 0;
-  bottom: var(--space-film-canister-bottom);
-  left: 0;
-  border-radius: 1.1rem 1.1rem 0.88rem 0.88rem;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklch, var(--film-canister-label-deep) 88%, var(--color-film-ink)) 0%,
-    var(--film-canister-label-deep) 10%,
-    var(--film-canister-label) 30%,
-    color-mix(in oklch, var(--film-canister-label) 96%, var(--color-film-paper)) 50%,
-    var(--film-canister-label) 70%,
-    var(--film-canister-label-deep) 90%,
-    color-mix(in oklch, var(--film-canister-label-deep) 84%, var(--color-film-ink)) 100%
-  );
-  box-shadow:
-    inset 0.22rem 0 0 color-mix(in oklch, var(--color-film-ink) 18%, transparent),
-    inset -0.24rem 0 0 color-mix(in oklch, var(--color-film-ink) 20%, transparent);
-}
-
-.film-canister-body::before {
-  width: 0.22rem;
-  opacity: 0.22;
-  background: linear-gradient(to right, var(--color-film-ink), transparent);
-}
-
-.film-canister-torn-flap {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 24%;
-  border-radius: 0.76rem 0 0 0.76rem;
-  background: linear-gradient(90deg, var(--color-film-plastic), var(--color-film-plastic-hi));
-  clip-path: polygon(2% 0, 100% 0, 100% 100%, 3% 100%, 0 97%, 2% 3%);
-  box-shadow: inset -0.12rem 0 0 color-mix(in oklch, var(--color-film-paper) 8%, transparent);
-}
-
-.film-canister-torn-flap::before,
-.film-canister-torn-flap::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  left: 0;
-  height: 0.42rem;
-  background: repeating-linear-gradient(105deg, color-mix(in oklch, var(--color-film-paper) 13%, transparent) 0 0.12rem, transparent 0.12rem 0.28rem);
-  opacity: 0.38;
-}
-
-.film-canister-torn-flap::before { top: 0; }
-.film-canister-torn-flap::after { bottom: 0; }
-
-.film-label-speed,
-.film-label-exp {
-  left: 8%;
-  width: 82%;
-  color: var(--film-canister-label);
-  font-size: clamp(1.15rem, 1.9vw, 1.65rem);
-  white-space: nowrap;
-}
-
-.film-label-speed { top: 0.75rem; }
-
-.film-label-exp {
-  right: auto;
-  bottom: 0.78rem;
-  left: 8%;
-  width: 82%;
-  font-size: clamp(0.58rem, 1.15vw, 0.82rem);
-}
-
-.film-canister-yellow {
-  inset: 0;
-  background: transparent;
-}
-
-.film-canister-yellow::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0.7rem;
-  left: 0;
-  height: 0.14rem;
-  background: var(--color-film-plastic);
-  box-shadow: 0 0.22rem 0 color-mix(in oklch, var(--color-film-plastic) 74%, transparent);
-}
-
-.film-label-brand {
-  top: 0.84rem;
-  left: 31%;
-  width: 15%;
-  font-size: clamp(0.52rem, 1.05vw, 0.72rem);
-}
-
-.film-label-number {
-  top: 0.68rem;
-  right: 10%;
-  width: 25%;
-  font-size: clamp(1.35rem, 2.8vw, 2.15rem);
-  line-height: 0.84;
-}
-
-.film-label-spec {
-  top: 0.75rem;
-  left: 45%;
-  width: 19%;
-  max-height: none;
-  font-size: clamp(0.42rem, 0.85vw, 0.56rem);
-  line-height: 1;
-}
-
-.film-label-process {
-  right: 30%;
-  bottom: 2rem;
-  left: auto;
-  width: 20%;
-  color: color-mix(in oklch, var(--color-film-plastic) 68%, transparent);
-  font-size: clamp(0.42rem, 0.78vw, 0.56rem);
-  font-weight: 400;
-  line-height: 1;
-}
-
-.film-label-roll-name {
-  right: 0.28rem;
-  bottom: 0.34rem;
-  left: 25%;
-  font-size: 0.5rem;
-}
-
-.film-canister-bottom {
-  right: -1%;
-  bottom: 0.08rem;
-  left: -1%;
-  z-index: 5;
-  height: 0.26rem;
-  border: 0;
-  border-radius: 0 0 0.82rem 0.82rem;
-  background: linear-gradient(180deg, var(--color-film-plastic-hi), var(--color-film-plastic));
-  box-shadow: none;
-}
-
-@media (min-width: 48rem) {
-  .film-roll-canister { height: 14rem; }
-}
-
-/* Film interaction pass: one finite roll, revealed and browsed left-to-right. */
 .film-archive:not(.has-active-roll) .film-unspool-stage {
   display: none;
 }
 
+.film-roll-shelf,
+.film-unspool-stage {
+  background: transparent;
+  box-shadow: none;
+}
+
+.film-unspool-stage {
+  padding: clamp(2.25rem, 4.5vw, 3.5rem) 0 0;
+}
+
+/* ---- Shelf ---------------------------------------------------------- */
+
 .film-roll-shelf {
+  padding-block: clamp(1.75rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.25rem);
+  border-block-color: color-mix(in oklch, var(--color-film-ink) 14%, transparent);
   scroll-snap-type: x proximity;
   overscroll-behavior-inline: contain;
 }
 
 .film-roll-trigger {
   scroll-snap-align: center;
+  background: transparent;
+  opacity: 1;
 }
 
-.film-strip-horizontal {
-  width: min(84vw, 96rem);
-  max-width: min(84vw, 96rem);
+.film-roll-trigger::after {
+  inset-inline: 30%;
+  bottom: -0.1rem;
+  height: 2px;
+  background: var(--color-film-ink);
+}
+
+.film-roll-trigger .film-roll-canister {
+  justify-self: center;
+  width: clamp(5.25rem, 7.5vw, 7.25rem);
+  height: auto;
+  aspect-ratio: 3 / 5;
+  transform-origin: 50% 100%;
+  transition:
+    transform 420ms var(--film-ease),
+    opacity 300ms var(--film-ease),
+    filter 300ms var(--film-ease);
+}
+
+.film-roll-trigger[aria-selected="true"] {
+  background: transparent;
+}
+
+.film-roll-trigger[aria-selected="true"] .film-roll-canister {
+  opacity: 0.32;
+  filter: blur(0.5px);
+  transform: translateY(0.35rem) scale(0.94);
+}
+
+.film-roll-trigger[aria-selected="true"] .film-roll-action {
+  color: var(--color-film-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .film-roll-trigger:hover {
+    background: transparent;
+    transform: none;
+  }
+
+  .film-roll-trigger[aria-selected="false"]:hover .film-roll-canister {
+    transform: translateY(-0.55rem) rotate(-3deg);
+    filter: drop-shadow(0 0.9rem 0.8rem rgba(0, 0, 0, 0.18));
+  }
+}
+
+
+/* ---- Album head ------------------------------------------------------ */
+
+.film-album-head {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.film-album-count {
+  display: inline-block;
+  margin-left: 1rem;
+  color: var(--color-film-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.film-album-note {
+  max-width: 42ch;
+  margin: 0.5rem 0 0;
+  color: var(--color-film-muted);
+  font-family: var(--font-film-body);
+  font-size: var(--text-film-base);
+  line-height: 1.45;
+}
+
+.film-album-panel.is-active + .film-album-panel.is-active {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+  border-top: 1px solid color-mix(in oklch, var(--color-film-ink) 14%, transparent);
+}
+
+/* ---- Assembly: cartridge + film viewport ----------------------------- */
+
+.film-connected-assembly {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: none;
+  height: var(--film-h);
+  min-height: 0;
+  margin: 0;
+  transform: none;
+}
+
+button.film-connected-canister,
+.film-connected-canister {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 calc(var(--film-h) * 0.6);
+  display: grid;
+  place-items: stretch;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 300ms var(--film-ease);
+}
+
+.film-connected-canister .film-roll-canister {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  filter: drop-shadow(0.6rem 0.9rem 0.9rem rgba(0, 0, 0, 0.22));
+}
+
+
+button.film-connected-canister:focus-visible {
+  outline: 2px solid var(--color-film-ink);
+  outline-offset: 0.3rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.film-connected-canister:hover {
+    transform: translateY(-0.25rem) rotate(-1.5deg);
+  }
+}
+
+.film-film-viewport {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: auto;
+  margin: 0 0 0 -2.4rem;
+  padding: 0 0 0 2.4rem;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-inline: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  scrollbar-color: color-mix(in oklch, var(--color-film-paper) 50%, transparent) transparent;
-  scrollbar-width: thin;
-  clip-path: inset(0 0 0 0);
+  scroll-behavior: auto;
+  scroll-snap-type: none;
+  scrollbar-width: none;
+  cursor: grab;
+  transform: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 5rem), transparent);
 }
 
-.film-strip-horizontal ol {
-  position: relative;
-  display: flex;
-  width: max-content;
-  min-width: 100%;
-  gap: var(--space-film-xs);
-}
-
-.film-strip-horizontal li {
-  flex: 0 0 31vw;
-  min-width: 18rem;
-  max-width: 32rem;
-  scroll-snap-align: start;
-}
-
-.film-frame-button .film-image-window {
-  border: var(--rule-film-thin) solid color-mix(in oklch, var(--color-film-paper) 48%, transparent);
-}
-
-.film-strip-horizontal::before,
-.film-strip-horizontal::after {
+.film-film-viewport::-webkit-scrollbar {
   display: none;
 }
 
+.film-film-viewport::before {
+  display: none;
+}
+
+.film-film-viewport[data-at-end="true"] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.film-film-viewport.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.film-film-viewport:focus-visible {
+  outline: none;
+}
+
+.film-film-viewport:focus-visible .film-strip-horizontal ol {
+  box-shadow: 0 0 0 2px var(--color-film-paper), 0 0 0 4px var(--color-film-ink);
+}
+
+/* ---- The film itself -------------------------------------------------- */
+
+.film-strip-horizontal,
+.film-film-viewport .film-strip-horizontal {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  width: max-content;
+  max-width: none;
+  height: var(--film-strip-h);
+  margin: 0.55rem 0 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  clip-path: none;
+  transform-origin: left center;
+}
+
+.film-strip-horizontal ol,
+.film-film-viewport .film-strip-horizontal ol {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--film-gap);
+  width: max-content;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: var(--film-rebate) 1rem var(--film-rebate) 2.25rem;
+  list-style: none;
+  background:
+    linear-gradient(180deg, var(--film-stock-top), var(--film-stock-mid) 14% 86%, var(--film-stock-top));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* sprocket holes (rounded, like real 35 mm perforations) */
 .film-strip-horizontal ol::before,
-.film-strip-horizontal ol::after {
+.film-strip-horizontal ol::after,
+.film-strip-curl::before,
+.film-strip-curl::after,
+.film-coil-body::before,
+.film-coil-body::after {
   content: "";
   position: absolute;
   z-index: 2;
   left: 0;
-  width: 100%;
-  height: 0.66rem;
+  right: 0;
+  height: calc(var(--film-rebate) * 0.3);
   pointer-events: none;
-  background: repeating-linear-gradient(
-    to right,
-    transparent 0 0.42rem,
-    var(--color-film-paper) 0.42rem 1.02rem,
-    transparent 1.02rem 1.44rem
-  );
+  background: var(--film-hole);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10' viewBox='0 0 22 10' preserveAspectRatio='none'%3E%3Crect x='6' y='0' width='10' height='10' rx='2.2'/%3E%3C/svg%3E") 0 0 / var(--film-hole-pitch, 1.38rem) 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10' viewBox='0 0 22 10' preserveAspectRatio='none'%3E%3Crect x='6' y='0' width='10' height='10' rx='2.2'/%3E%3C/svg%3E") 0 0 / var(--film-hole-pitch, 1.38rem) 100% repeat-x;
 }
 
-.film-strip-horizontal ol::before {
-  top: calc(-1 * var(--space-film-strip) + 0.64rem);
+.film-strip-horizontal ol::before,
+.film-strip-curl::before,
+.film-coil-body::before {
+  top: calc(var(--film-rebate) * 0.2);
 }
 
-.film-strip-horizontal ol::after {
-  bottom: calc(-1 * var(--space-film-strip) + 0.64rem);
+.film-strip-horizontal ol::after,
+.film-strip-curl::after,
+.film-coil-body::after {
+  bottom: calc(var(--film-rebate) * 0.2);
+}
+
+.film-strip-horizontal li,
+.film-film-viewport .film-strip-horizontal li {
+  position: relative;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  aspect-ratio: 3 / 2;
+  scroll-snap-align: none;
+}
+
+/* edge print between the perforations and the frame */
+.film-edge {
+  position: absolute;
+  left: 0.15rem;
+  right: 0.15rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow: hidden;
+  color: var(--film-edge-ink);
+  font-family: var(--font-film-label);
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.film-edge--top {
+  top: calc(var(--film-rebate) * -0.36);
+}
+
+.film-edge--bottom {
+  bottom: calc(var(--film-rebate) * -0.36);
+}
+
+.film-edge span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* frames */
+.film-frame-button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.2rem;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  overflow: hidden;
+  background: #1b1b1a;
+  color: var(--color-film-paper);
+  font: inherit;
+  cursor: zoom-in;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: transform 300ms var(--film-ease), box-shadow 300ms var(--film-ease);
+}
+
+.film-frame-button:focus-visible {
+  outline-color: var(--color-film-paper);
+}
+
+.film-frame-button .film-image-window {
+  position: absolute;
+  inset: 0;
+  display: block;
+  aspect-ratio: auto;
+  border: 0;
+  overflow: hidden;
+  background: #1b1b1a;
+}
+
+.film-frame-button .film-image-window img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* frames are in colour on the strip */
+  filter: none;
+  transition: transform 700ms var(--film-ease), filter 450ms var(--film-ease);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.film-frame-view {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.3rem 0.45rem 0.25rem;
+  background: var(--color-film-paper);
+  color: var(--color-film-ink);
+  font-family: var(--font-film-label);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(0.35rem);
+  transition: opacity 220ms var(--film-ease), transform 220ms var(--film-ease);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .film-frame-button:hover .film-image-window img {
+    transform: scale(1.06);
+    filter: none;
+  }
+
+  .film-frame-button:hover .film-frame-view {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.film-frame-button:focus-visible .film-image-window img {
+  filter: none;
+}
+
+.film-frame-button:focus-visible .film-frame-view {
+  opacity: 1;
+  transform: none;
+}
+
+.film-film-viewport.is-dragging .film-frame-button {
+  cursor: grabbing;
+}
+
+.film-film-viewport.is-dragging .film-frame-view {
+  opacity: 0;
+}
+
+/* loading + error states */
+.film-frame-button[data-state="loading"] .film-image-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%) 0 0 / 220% 100%;
+  animation: film-shimmer 1.4s linear infinite;
+}
+
+.film-frame-button[data-state="error"] {
+  cursor: not-allowed;
+}
+
+.film-frame-button[data-state="error"] .film-image-window::after {
+  content: "Unavailable";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--film-edge-ink);
+  font-family: var(--font-film-label);
+  font-size: var(--text-film-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.film-frame-button[data-state="error"] img {
+  visibility: hidden;
+}
+
+@keyframes film-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* ---- End of the roll: the film bends and winds into a coil ---------- */
+
+.film-strip-tail {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  width: auto;
+  height: 100%;
+  margin: 0 clamp(2rem, 5vw, 4rem) 0 0;
+  background: none;
+  clip-path: none;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.film-strip-tail::before,
+.film-strip-tail::after {
+  display: none;
+}
+
+/* last stretch of film, shaded as it bends away around the coil */
+.film-strip-curl {
+  position: relative;
+  flex: none;
+  width: calc(var(--film-strip-h) * 0.32);
+  height: 100%;
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.16) 82%, rgba(0, 0, 0, 0.5) 100%),
+    linear-gradient(180deg, var(--film-stock-top), var(--film-stock-mid) 14% 86%, var(--film-stock-top));
+}
+
+.film-strip-curl::before,
+.film-strip-curl::after {
+  --film-hole-pitch: 1.2rem;
+  right: 14%;
+  opacity: 0.85;
+}
+
+/* the wound roll, seen from the side: a short black cylinder */
+.film-coil {
+  position: relative;
+  flex: none;
+  width: calc(var(--film-strip-h) * 0.42);
+  height: 100%;
+  margin-left: -0.15rem;
+}
+
+.film-coil-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 0 50% 50% / 0 0 calc(var(--film-strip-h) * 0.07) calc(var(--film-strip-h) * 0.07);
+  background:
+    linear-gradient(90deg,
+      #040404 0%,
+      #1a1a1a 10%,
+      #4c4c4a 24%,
+      #8a8a87 31%,
+      #2a2a29 42%,
+      #101010 60%,
+      #1e1e1d 82%,
+      #050505 100%);
+  box-shadow: 0.9rem 1.2rem 1.4rem -0.4rem rgba(0, 0, 0, 0.35);
+}
+
+/* outer wrap of film shows its perforations, squeezed toward the edges */
+.film-coil-body::before,
+.film-coil-body::after {
+  --film-hole: rgba(236, 235, 231, 0.55);
+  --film-hole-pitch: 0.9rem;
+  left: 12%;
+  right: 12%;
+  opacity: 0.7;
+}
+
+.film-coil-top {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--film-strip-h) * 0.14);
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0d0d0d;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -0.2rem 0.4rem rgba(0, 0, 0, 0.6);
+  transform: translateY(-50%);
+}
+
+/* spiral of wound film + white spool core; rotates with scroll */
+.film-coil-spiral {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #f1f0ec 0 9%, #8f8e8a 10% 13%, transparent 14%),
+    conic-gradient(from 0deg, transparent 0 70%, rgba(255, 255, 255, 0.35) 78%, transparent 86%),
+    repeating-radial-gradient(circle, #222 0 0.14rem, #3d3d3b 0.14rem 0.2rem, #161616 0.2rem 0.3rem);
+  transform: translateY(-50%) scaleY(0.33) rotate(calc(var(--film-spin, 0deg) + var(--film-feed-spin)));
+}
+
+/* soft shadow of the coil on the paper */
+.film-coil::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -10%;
+  right: -40%;
+  bottom: -0.55rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), transparent);
+}
+
+/* ---- Controls under the film ---------------------------------------- */
+
+.film-strip-controls {
+  display: grid;
+  grid-template-columns: auto minmax(4rem, 1fr) auto auto;
+  grid-template-areas:
+    "counter progress prev next"
+    "hint hint hint hint";
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: clamp(1.25rem, 2.5vw, 1.75rem);
+  padding-left: calc(var(--film-h) * 0.6 + 0.85rem);
+}
+
+.film-strip-counter {
+  grid-area: counter;
+  margin: 0;
+  font-family: var(--font-film-label);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-film-muted);
+}
+
+.film-strip-counter span {
+  color: var(--color-film-ink);
+}
+
+.film-strip-progress {
+  grid-area: progress;
+  position: relative;
+  height: 1px;
+  background: color-mix(in oklch, var(--color-film-ink) 20%, transparent);
+}
+
+.film-strip-progress span {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 100%;
+  height: 3px;
+  background: var(--color-film-ink);
+  transform: scaleX(var(--film-progress, 0));
+  transform-origin: left center;
+  transition: transform 160ms linear;
+}
+
+.film-strip-step {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--color-film-ink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-film-ink);
+  font-family: var(--font-film-label);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 160ms var(--film-ease), color 160ms var(--film-ease), opacity 160ms var(--film-ease);
+}
+
+.film-strip-step[data-film-step="-1"] { grid-area: prev; }
+.film-strip-step[data-film-step="1"] { grid-area: next; }
+
+.film-strip-step:hover:not(:disabled),
+.film-strip-step:focus-visible {
+  background: var(--color-film-ink);
+  color: var(--color-film-paper);
+}
+
+.film-strip-step:focus-visible {
+  outline: 2px solid var(--color-film-ink);
+  outline-offset: 3px;
+}
+
+.film-strip-step:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.film-strip-hint {
+  grid-area: hint;
+  margin: 0;
+  color: var(--color-film-muted);
+  font-family: var(--font-film-label);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---- Motion: drop in, feed out, develop, rewind ---------------------- */
+
+.film-album-panel.is-unrolling .film-album-head {
+  animation: film-meta-in 520ms var(--film-ease) both;
+}
+
+.film-album-panel.is-unrolling .film-connected-canister {
+  animation: film-canister-in 760ms var(--film-ease) both;
 }
 
 .film-album-panel.is-unrolling .film-strip-horizontal {
-  animation: film-strip-reveal 760ms var(--ease-film-out) both;
+  animation:
+    film-feed 1250ms var(--film-ease) 140ms both,
+    film-feed-spin 1250ms var(--film-ease) 140ms both;
+}
+
+.film-album-panel.is-unrolling .film-image-window img {
+  animation: film-develop 900ms ease-out calc(520ms + var(--i, 0) * 120ms) backwards;
+}
+
+.film-album-panel.is-unrolling .film-edge,
+.film-album-panel.is-unrolling .film-strip-controls {
+  animation: film-fade-in 500ms ease-out 700ms backwards;
 }
 
 .film-album-panel.is-retracting .film-strip-horizontal {
-  animation: film-strip-retract 760ms var(--ease-film-in) both;
+  animation:
+    film-rewind 640ms var(--film-ease-in) both,
+    film-rewind-spin 640ms var(--film-ease-in) both;
 }
 
-.film-album-panel.is-unrolling .film-album-head {
-  animation: film-meta-reveal 360ms var(--ease-film-out) both;
+.film-album-panel.is-retracting .film-connected-canister {
+  animation: film-canister-out 380ms var(--film-ease-in) 360ms both;
 }
 
-@keyframes film-strip-reveal {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+.film-album-panel.is-retracting .film-album-head,
+.film-album-panel.is-retracting .film-strip-controls {
+  animation: film-fade-out 300ms ease-in 300ms both;
 }
 
-@keyframes film-strip-retract {
-  from { clip-path: inset(0 0 0 0); }
-  to { clip-path: inset(0 100% 0 0); }
+@keyframes film-meta-in {
+  from { opacity: 0; transform: translateY(0.6rem); }
+  to { opacity: 1; transform: none; }
 }
 
-@keyframes film-meta-reveal {
-  from { opacity: 0; transform: translateY(0.5rem); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes film-canister-in {
+  0% { opacity: 0; transform: translateY(-1.5rem) rotate(-9deg); }
+  55% { opacity: 1; transform: translateY(0.2rem) rotate(1.5deg); }
+  78% { transform: translateY(-0.08rem) rotate(-0.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes film-canister-out {
+  to { opacity: 0; transform: translateY(0.75rem) rotate(4deg) scale(0.96); }
+}
+
+@keyframes film-feed {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes film-feed-spin {
+  from { --film-feed-spin: -900deg; }
+  to { --film-feed-spin: 0deg; }
+}
+
+@keyframes film-rewind {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes film-rewind-spin {
+  from { --film-feed-spin: 0deg; }
+  to { --film-feed-spin: -700deg; }
+}
+
+@keyframes film-develop {
+  0% { opacity: 0; transform: scale(1.08); filter: grayscale(1) brightness(2.4) contrast(0.4); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes film-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes film-fade-out {
+  to { opacity: 0; }
+}
+
+/* ---- Viewer ------------------------------------------------------------ */
+
+.film-viewer[open] {
+  animation: film-viewer-in 360ms var(--film-ease) both;
+}
+
+.film-viewer[open]::backdrop {
+  animation: film-fade-in 300ms ease-out both;
+}
+
+.film-viewer figure > img {
+  height: auto;
+}
+
+.film-viewer figure > img.is-developing {
+  animation: film-viewer-develop 520ms ease-out both;
 }
 
 .film-viewer-nav {
@@ -1750,6 +1681,11 @@ button.film-connected-canister:active {
   text-transform: uppercase;
   cursor: pointer;
   transform: translateY(-50%);
+  transition: background-color 160ms var(--film-ease);
+}
+
+.film-viewer-nav:hover:not(:disabled) {
+  background: var(--color-film-label);
 }
 
 .film-viewer-nav:focus-visible {
@@ -1764,27 +1700,48 @@ button.film-connected-canister:active {
 .film-viewer-prev { left: var(--space-film-xs); }
 .film-viewer-next { right: var(--space-film-xs); }
 
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-  .film-strip-horizontal {
-    width: 92vw;
-    max-width: 92vw;
-  }
+@keyframes film-viewer-in {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
 
-  .film-strip-horizontal li {
-    flex-basis: 46vw;
+@keyframes film-viewer-develop {
+  from { opacity: 0.2; filter: brightness(1.8) contrast(0.6); }
+  to { opacity: 1; filter: none; }
+}
+
+/* ---- Responsive -------------------------------------------------------- */
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .film-archive {
+    --film-h: 15.5rem;
   }
 }
 
 @media (max-width: 47.99rem) {
-  .film-strip-horizontal {
-    width: 100%;
-    max-width: none;
-    padding-inline: var(--space-film-xs);
+  .film-archive {
+    --film-h: 13rem;
+    --film-rebate: 1.7rem;
   }
 
-  .film-strip-horizontal li {
-    flex-basis: 82vw;
-    min-width: 0;
+  .film-film-viewport {
+    margin-left: -1rem;
+    padding-left: 1rem;
+    touch-action: pan-x pan-y;
+  }
+
+  .film-strip-horizontal ol,
+  .film-film-viewport .film-strip-horizontal ol {
+    padding-left: 1.6rem;
+  }
+
+  .film-edge {
+    font-size: 0.5rem;
+    letter-spacing: 0.12em;
+  }
+
+  .film-strip-controls {
+    padding-left: 0;
   }
 
   .film-viewer-nav {
@@ -1793,734 +1750,552 @@ button.film-connected-canister:active {
     transform: none;
   }
 
-  .film-viewer-prev { left: var(--space-film-xs); }
-  .film-viewer-next { right: var(--space-film-xs); }
+  .film-viewer-inner {
+    padding-bottom: 4rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .film-strip-horizontal,
+  .film-album-panel.is-unrolling .film-album-head,
+  .film-album-panel.is-unrolling .film-connected-canister,
   .film-album-panel.is-unrolling .film-strip-horizontal,
+  .film-album-panel.is-unrolling .film-image-window img,
+  .film-album-panel.is-unrolling .film-edge,
+  .film-album-panel.is-unrolling .film-strip-controls,
   .film-album-panel.is-retracting .film-strip-horizontal,
-  .film-album-panel.is-unrolling .film-album-head {
+  .film-album-panel.is-retracting .film-connected-canister,
+  .film-album-panel.is-retracting .film-album-head,
+  .film-album-panel.is-retracting .film-strip-controls,
+  .film-viewer[open],
+  .film-viewer figure > img.is-developing,
+  .film-frame-button[data-state="loading"] .film-image-window::after {
     animation: none;
-    clip-path: inset(0 0 0 0);
-    transform: none;
-    opacity: 1;
   }
 
-  .film-strip-horizontal {
-    scroll-behavior: auto;
-  }
-}
-
-/* Connected roll assembly: the active canister anchors the film viewport. */
-.film-roll-trigger .film-roll-canister {
-  transition: opacity var(--dur-film-short) var(--ease-film-out), transform var(--dur-film-short) var(--ease-film-out);
-}
-
-.film-roll-trigger[aria-selected="true"] .film-roll-canister {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(0.45rem) scale(0.9);
-}
-
-.film-connected-assembly {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: min(84vw, 96rem);
-  max-width: min(84vw, 96rem);
-  min-height: clamp(17rem, 22vw, 21rem);
-  margin-inline: auto;
-}
-
-.film-connected-canister {
-  position: relative;
-  z-index: 3;
-  flex: 0 0 clamp(8rem, 15vw, 11rem);
-  align-self: center;
-  display: grid;
-  place-items: center;
-}
-
-.film-connected-canister .film-roll-canister {
-  width: min(100%, 11rem);
-  height: clamp(17rem, 22vw, 21rem);
-}
-
-.film-film-viewport {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-left: -2.25rem;
-  padding-left: 2.25rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-inline: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  scrollbar-color: color-mix(in oklch, var(--color-film-paper) 50%, transparent) transparent;
-  scrollbar-width: thin;
-}
-
-.film-film-viewport .film-strip-horizontal {
-  width: max-content;
-  max-width: none;
-  margin: 0;
-  overflow: visible;
-  clip-path: inset(0 0 0 0);
-}
-
-.film-film-viewport .film-strip-horizontal ol {
-  min-width: 100%;
-  padding-left: 0.75rem;
-}
-
-.film-album-panel.is-unrolling .film-connected-canister {
-  animation: film-canister-settle 360ms var(--ease-film-out) both;
-}
-
-@keyframes film-canister-settle {
-  from { opacity: 0.5; transform: translateX(-0.75rem); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@media (max-width: 47.99rem) {
-  .film-connected-assembly {
-    width: 100%;
-    max-width: none;
-    min-height: 12rem;
-  }
-
-  .film-connected-canister {
-    flex-basis: clamp(6rem, 24vw, 8rem);
-  }
-
-  .film-connected-canister .film-roll-canister {
-    width: min(100%, 7.2rem);
-    height: 12rem;
-  }
-
-  .film-film-viewport {
-    margin-left: -1.5rem;
-    padding-left: 1.5rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal ol {
-    padding-left: 0.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
   .film-roll-trigger .film-roll-canister,
-  .film-album-panel.is-unrolling .film-connected-canister {
+  .film-frame-button,
+  .film-frame-button .film-image-window img,
+  .film-strip-progress span {
     transition: none;
-    animation: none;
-    transform: none;
   }
 }
 
-/* Scale and hierarchy pass for the connected browsing state. */
-.film-roll-trigger[aria-selected="false"] {
-  opacity: 0.8;
+/* ==========================================================================
+   35 mm cartridge — black & white stock.
+   Built like the real thing: spool spindle on top, pressed metal end caps,
+   a printed label wrapped round a cylinder, a felt light-trap lip on the
+   right, and (on the shelf) a film leader poking out of the lip.
+   All inner sizes use container units so one drawing scales everywhere.
+   ========================================================================== */
+
+.film-roll-canister.film-cart {
+  --cart-body: #121212;
+  --cart-ink: #f2f1ed;
+  --cart-panel: #f2f1ed;
+  --cart-panel-ink: #0d0d0d;
+  --cart-metal: linear-gradient(90deg, #4e4e4c 0%, #a9a9a6 12%, #efefec 24%, #c4c4c1 36%, #7d7d7a 55%, #5d5d5b 70%, #b2b2af 86%, #3f3f3d 100%);
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--cart-ink);
+  container-type: size;
+  font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1;
 }
 
-.film-roll-trigger[aria-selected="true"] {
-  background: color-mix(in oklch, var(--color-film-label) 42%, transparent);
+.film-roll-canister.film-cart--v1 { --cart-body: #ecebe6; --cart-ink: #0d0d0d; --cart-panel: #0d0d0d; --cart-panel-ink: #ecebe6; }
+.film-roll-canister.film-cart--v2 { --cart-body: #a7a7a3; --cart-ink: #0d0d0d; --cart-panel: #0d0d0d; --cart-panel-ink: #e9e8e4; }
+.film-roll-canister.film-cart--v3 { --cart-body: #2a2a29; --cart-ink: #e9e8e4; --cart-panel: #e9e8e4; --cart-panel-ink: #2a2a29; }
+.film-roll-canister.film-cart--v4 { --cart-body: #d6d5d0; --cart-ink: #1a1a1a; --cart-panel: #1a1a1a; --cart-panel-ink: #d6d5d0; }
+
+/* floor shadow */
+.film-roll-canister.film-cart::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 2%;
+  right: 6%;
+  bottom: -2.5cqh;
+  height: 6cqh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.32), transparent);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .film-roll-trigger:hover {
-    transform: translateY(-0.2rem);
-  }
+.film-roll-canister.film-cart::before {
+  display: none;
 }
 
-.film-album-head {
-  padding-bottom: var(--space-film-md);
+/* spool spindle */
+.film-cart-spindle {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 36cqw;
+  width: 22cqw;
+  height: 11cqh;
+  border-radius: 0 0 3cqw 3cqw;
+  background: linear-gradient(90deg, #050505, #3a3a39 30%, #1b1b1b 55%, #050505);
 }
 
-.film-album-head > span {
-  align-self: start;
-  justify-self: end;
-  max-width: 32ch;
-  padding-top: 0.2rem;
-  text-align: right;
+.film-cart-spindle::before {
+  content: "";
+  position: absolute;
+  top: -2.2cqh;
+  left: 0;
+  right: 0;
+  height: 4.4cqh;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 44%, #000 44% 56%, transparent 56%) center / 70% 30% no-repeat,
+    radial-gradient(closest-side, #3c3c3b, #151515);
+  box-shadow: inset 0 0.08rem 0 rgba(255, 255, 255, 0.25);
 }
 
-.film-album-count {
-  display: inline-block;
-  margin-left: var(--space-film-md);
-  color: var(--color-film-accent);
-  font-variant-numeric: tabular-nums;
+/* pressed metal caps */
+.film-cart-cap {
+  position: absolute;
+  z-index: 2;
+  left: 3cqw;
+  right: 11cqw;
+  background: var(--cart-metal);
+}
+
+.film-cart-cap--top {
+  top: 8.5cqh;
+  height: 9cqh;
+  border-radius: 0 0 50% 50% / 0 0 30% 30%;
+}
+
+/* top face of the cap, seen slightly from above */
+.film-cart-cap--top::before {
+  content: "";
+  position: absolute;
+  top: -3.6cqh;
+  left: 0;
+  right: 0;
+  height: 7.2cqh;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 30% 46% at 50% 50%, #2a2a29 0 60%, transparent 63%),
+    radial-gradient(ellipse at 40% 35%, #f8f8f5, #b9b9b6 45%, #6b6b68 100%);
+  box-shadow: inset 0 0 0 0.12rem rgba(0, 0, 0, 0.25), inset 0 -0.15rem 0.2rem rgba(0, 0, 0, 0.25);
+}
+
+.film-cart-cap--bottom {
+  bottom: 2cqh;
+  height: 9cqh;
+  border-radius: 0 0 50% 50% / 0 0 42% 42%;
+  box-shadow: inset 0 0.12rem 0 rgba(255, 255, 255, 0.45);
+}
+
+/* printed body */
+.film-cart-body {
+  position: absolute;
+  z-index: 1;
+  top: 15cqh;
+  bottom: 9cqh;
+  left: 5cqw;
+  right: 13cqw;
+  overflow: hidden;
+  background: var(--cart-body);
+}
+
+/* cylinder shading over the print */
+.film-cart-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    rgba(0, 0, 0, 0.6) 0%,
+    rgba(0, 0, 0, 0.18) 9%,
+    rgba(255, 255, 255, 0.32) 22%,
+    rgba(255, 255, 255, 0.06) 34%,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.3) 82%,
+    rgba(0, 0, 0, 0.62) 100%);
+  pointer-events: none;
+}
+
+.film-cart-label {
+  position: absolute;
+  inset: 6cqh 0 4cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5cqh;
+  color: var(--cart-ink);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.film-cart-brand {
+  font-size: 8.5cqw;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+}
+
+.film-cart-panel {
+  display: grid;
+  justify-items: center;
+  gap: 1cqh;
+  width: 100%;
+  padding: 3cqh 0 2.6cqh;
+  background: var(--cart-panel);
+  color: var(--cart-panel-ink);
+}
+
+.film-cart-speed {
+  font-size: 33cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.8;
+}
+
+.film-cart-type {
+  font-size: 6cqw;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.film-cart-name {
+  max-width: 86%;
+  overflow: hidden;
+  font-size: 7.5cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.film-connected-assembly {
-  min-height: clamp(15rem, 20vw, 18rem);
-  transform: translateY(-1.25rem);
+/* DX code: the silver-and-black squares cameras read */
+.film-cart-dx {
+  width: 66%;
+  height: 4.5cqh;
+  background:
+    repeating-linear-gradient(90deg, #d9d9d6 0 9%, #0d0d0d 9% 18%, #d9d9d6 18% 24%, #0d0d0d 24% 31%) top / 100% 50% no-repeat,
+    repeating-linear-gradient(90deg, #0d0d0d 0 7%, #d9d9d6 7% 19%, #0d0d0d 19% 26%) bottom / 100% 50% no-repeat;
+  box-shadow: 0 0 0 0.06rem rgba(0, 0, 0, 0.35);
 }
 
-.film-connected-canister {
-  flex-basis: clamp(7rem, 12vw, 8.5rem);
+.film-cart-exp {
+  font-size: 5cqw;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.8;
 }
 
-.film-connected-canister .film-roll-canister {
-  width: min(100%, 8.5rem);
-  height: clamp(13rem, 18vw, 16rem);
+/* felt-lined light-trap lip the film runs through */
+.film-cart-lip {
+  position: absolute;
+  z-index: 3;
+  top: 16cqh;
+  bottom: 10cqh;
+  right: 4cqw;
+  width: 11cqw;
+  border-radius: 0 2.5cqw 2.5cqw 0;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 0.12rem, transparent 0.12rem 0.28rem),
+    linear-gradient(90deg, #0b0b0b, #2d2d2c 45%, #0b0b0b);
+  box-shadow: inset 0.08rem 0 0 rgba(255, 255, 255, 0.12);
 }
 
-.film-film-viewport {
-  margin-left: -3rem;
-  padding-left: 3rem;
-  transform: translateY(-0.7rem);
-  cursor: grab;
-  touch-action: pan-x;
-}
-
-.film-film-viewport.is-dragging {
-  cursor: grabbing;
-  user-select: none;
-}
-
-.film-film-viewport::before {
-  content: "";
+/* film leader peeking out of a fresh cartridge (shelf only) */
+.film-cart-leader {
   position: absolute;
   z-index: 2;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 2.2rem;
-  pointer-events: none;
-  background: linear-gradient(90deg, var(--color-film-paper) 0 32%, color-mix(in oklch, var(--color-film-paper) 82%, transparent) 60%, transparent);
+  top: 34cqh;
+  right: -20cqw;
+  width: 26cqw;
+  height: 34cqh;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 1.4cqw, var(--film-hole, #e9e9e9) 1.4cqw 4.4cqw, transparent 4.4cqw 6.4cqw) 0 12% / 100% 10% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 1.4cqw, var(--film-hole, #e9e9e9) 1.4cqw 4.4cqw, transparent 4.4cqw 6.4cqw) 0 88% / 100% 10% no-repeat,
+    linear-gradient(180deg, #1c1c1b, #070707 20% 80%, #1c1c1b);
+  clip-path: polygon(0 0, 62% 0, 100% 34%, 100% 100%, 0 100%);
+  transform-origin: left center;
+  transition: transform 420ms var(--film-ease, ease);
 }
 
-.film-film-viewport .film-strip-horizontal ol {
-  padding-left: 0.9rem;
-}
-
-.film-film-viewport .film-strip-horizontal li {
-  flex-basis: 26vw;
-  min-width: 15rem;
-  max-width: 27rem;
-}
-
-.film-frame-caption {
-  min-height: 2.9rem;
-  align-items: center;
-  padding: var(--space-film-xs) var(--space-film-sm) 0.7rem;
-}
-
-.film-frame-caption span:first-child {
-  flex: 0 0 4ch;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-  .film-connected-assembly {
-    transform: translateY(-0.75rem);
-  }
-
-  .film-film-viewport .film-strip-horizontal li {
-    flex-basis: 42vw;
-  }
-}
-
-@media (max-width: 47.99rem) {
-  .film-album-head > span {
-    justify-self: start;
-    padding-top: 0;
-    text-align: left;
-  }
-
-  .film-album-count {
-    margin-left: var(--space-film-xs);
-  }
-
-  .film-connected-assembly {
-    min-height: 10rem;
-    transform: translateY(-0.5rem);
-  }
-
-  .film-connected-canister {
-    flex-basis: clamp(5.2rem, 23vw, 6.5rem);
-  }
-
-  .film-connected-canister .film-roll-canister {
-    width: min(100%, 6.2rem);
-    height: 10rem;
-  }
-
-  .film-film-viewport {
-    margin-left: -2rem;
-    padding-left: 2rem;
-    transform: translateY(-0.3rem);
-  }
-
-  .film-film-viewport::before {
-    width: 1.6rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal ol {
-    padding-left: 0.6rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal li {
-    flex-basis: 78vw;
-  }
-}
-
-/* Multiple open rolls share the stage while each canister stays attached to its own film. */
-.film-album-panel.is-active + .film-album-panel.is-active {
-  margin-top: var(--space-film-2xl);
-}
-
-.film-connected-assembly {
-  align-items: stretch;
-  min-height: clamp(21rem, 30vw, 28rem);
-}
-
-.film-connected-canister {
-  align-self: stretch;
-}
-
-.film-connected-canister .film-roll-canister {
-  align-self: center;
-  height: 100%;
-  min-height: 21rem;
-}
-
-.film-film-viewport {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-}
-
-@media (max-width: 47.99rem) {
-  .film-connected-assembly {
-    min-height: 22rem;
-  }
-
-  .film-connected-canister .film-roll-canister {
-    min-height: 22rem;
-  }
-}
-
-/* Compact connected scale: the canister and frame strip share a shorter footprint. */
-.film-connected-assembly {
-  min-height: clamp(15rem, 20vw, 19rem);
-}
-
-.film-connected-canister .film-roll-canister {
-  min-height: 15rem;
-}
-
-.film-film-viewport .film-strip-horizontal {
-  padding-block: 1.2rem;
-}
-
-.film-film-viewport .film-strip-horizontal li {
-  flex-basis: 18vw;
-  min-width: 13rem;
-  max-width: 19rem;
-}
-
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-  .film-connected-assembly {
-    min-height: 16rem;
-  }
-
-  .film-connected-canister .film-roll-canister {
-    min-height: 16rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal li {
-    flex-basis: 34vw;
-  }
-}
-
-@media (max-width: 47.99rem) {
-  .film-connected-assembly {
-    min-height: 15rem;
-  }
-
-  .film-connected-canister .film-roll-canister {
-    min-height: 15rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal {
-    padding-block: 1rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal li {
-    flex-basis: 70vw;
-    min-width: 0;
-  }
-}
-
-/* Match the visual height of the active cartridge and the unrolled film. */
-.film-connected-assembly {
-  height: clamp(17rem, 22vw, 20rem);
-  min-height: 0;
-}
-
-.film-connected-canister .film-roll-canister {
-  height: 100%;
-  min-height: 0;
-}
-
-.film-film-viewport {
-  height: 100%;
-  min-height: 0;
-  transform: none;
-}
-
-.film-film-viewport .film-strip-horizontal {
-  height: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: stretch;
-}
-
-.film-strip-tail {
-  position: relative;
-  flex: 0 0 clamp(4rem, 6vw, 7rem);
-  align-self: stretch;
-  margin-left: var(--space-film-xs);
-  background: var(--color-film-stock);
-  clip-path: polygon(0 0, 72% 0, 100% 13%, 100% 87%, 72% 100%, 0 100%);
-}
-
-.film-strip-tail::before,
-.film-strip-tail::after {
-  content: "";
-  position: absolute;
-  right: 0.35rem;
-  left: 0.35rem;
-  height: 0.66rem;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to right,
-    transparent 0 0.42rem,
-    var(--color-film-paper) 0.42rem 1.02rem,
-    transparent 1.02rem 1.44rem
-  );
-}
-
-.film-strip-tail::before { top: 0.64rem; }
-.film-strip-tail::after { bottom: 0.64rem; }
-
-.film-connected-canister .film-canister-hub {
-  top: -0.72rem;
-  height: 1.7rem;
-}
-
-.film-connected-canister .film-canister-tab {
-  top: 2rem;
-  right: -1%;
-  width: 10%;
-  height: 58%;
-  background: linear-gradient(90deg, color-mix(in oklch, var(--color-film-tab) 78%, var(--color-film-ink)), var(--color-film-tab));
-  opacity: 0.86;
-}
-
-@media (max-width: 47.99rem) {
-  .film-connected-assembly {
-    height: 17rem;
-  }
-
-  .film-film-viewport .film-strip-horizontal {
-    height: 100%;
-  }
-}
-
-/* Let the rolls sit directly on the page surface. */
-.film-roll-shelf,
-.film-unspool-stage {
-  background: transparent;
-  box-shadow: none;
-}
-
-.film-roll-shelf {
-  border-block-color: color-mix(in oklch, var(--color-film-ink) 12%, transparent);
-}
-
-/* Mechanical film joint: the stock feeds from beneath a felt-lined exit gate. */
-.film-canister-exit-slot {
+.film-connected-canister .film-cart-leader,
+.film-roll-trigger[aria-selected="true"] .film-cart-leader {
   display: none;
-}
-
-.film-connected-assembly {
-  isolation: isolate;
-}
-
-.film-connected-canister {
-  z-index: var(--z-film-raised);
-}
-
-.film-connected-canister .film-canister-tab {
-  display: none;
-}
-
-.film-connected-canister .film-canister-exit-slot {
-  position: absolute;
-  z-index: var(--z-film-raised);
-  top: 2.2rem;
-  right: -0.3rem;
-  bottom: 0.9rem;
-  display: block;
-  width: clamp(0.58rem, 0.75vw, 0.76rem);
-  border-radius: var(--radius-film-small);
-  background: linear-gradient(
-    90deg,
-    var(--color-film-plastic-hi),
-    var(--color-film-plastic) 38% 72%,
-    var(--color-film-plastic-hi)
-  );
-  box-shadow: inset 0.08rem 0 color-mix(in oklch, var(--color-film-paper) 9%, transparent);
-  pointer-events: none;
-}
-
-.film-connected-canister .film-canister-exit-slot::before {
-  content: "";
-  position: absolute;
-  top: var(--space-film-2xs);
-  right: 31%;
-  bottom: var(--space-film-2xs);
-  left: 31%;
-  border-radius: calc(var(--radius-film-small) / 2);
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--color-film-overlay) 0 0.22rem,
-    var(--color-film-plastic-hi) 0.22rem 0.28rem
-  );
-}
-
-.film-film-viewport {
-  z-index: var(--z-film-base);
-  align-self: stretch;
-  height: auto;
-  margin-block: var(--space-film-canister-top) var(--space-film-canister-bottom);
-  margin-inline-start: -2rem;
-  padding-inline-start: 0;
-}
-
-.film-film-viewport::before {
-  display: none;
-}
-
-@media (max-width: 47.99rem) {
-  .film-connected-canister .film-canister-exit-slot {
-    top: 2rem;
-    right: -0.22rem;
-    bottom: 0.8rem;
-  }
-
-  .film-film-viewport {
-    margin-inline-start: -1.5rem;
-    padding-inline-start: 0;
-  }
-}
-
-/* Final gallery controls and shelf scale. Keep these after the connected-roll
-   passes so the selected shelf roll remains a visible, compact counterpart. */
-.film-roll-trigger .film-roll-canister {
-  justify-self: center;
-  width: clamp(6rem, 8.5vw, 8.5rem);
-  height: auto;
-  aspect-ratio: 17 / 40;
-}
-
-.film-roll-trigger[aria-selected="true"] .film-roll-canister {
-  opacity: 0.42;
-  pointer-events: auto;
-  transform: translateY(0.25rem) scale(0.98);
-}
-
-.film-label-roll-name {
-  right: 0.4rem;
-  bottom: 0.95rem;
-  left: 25%;
-  font-size: clamp(0.62rem, 1.1vw, 0.82rem);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
-
-button.film-connected-canister {
-  appearance: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-button.film-connected-canister:focus-visible {
-  outline: 0.16rem solid var(--color-film-focus);
-  outline-offset: 0.22rem;
-}
-
-button.film-connected-canister:active {
-  transform: translateY(0.08rem);
-}
-
-.film-frame-button .film-image-window img {
-  filter: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .film-frame-button:hover .film-image-window img,
-  .film-frame-button:focus-visible .film-image-window img {
-    filter: none;
-  }
-
-  button.film-connected-canister:hover .film-roll-canister {
-    transform: translateY(-0.2rem);
+  .film-roll-trigger[aria-selected="false"]:hover .film-cart-leader {
+    transform: translateX(3cqw);
   }
 }
 
-/* Keep an album's short note with its title rather than floating it across the
-   header. Frame captions are intentionally omitted: the photographs themselves
-   are the controls for opening the full-size viewer. */
-.film-album-head {
-  display: block;
+/* shelf: leave room on the right for the leader */
+.film-roll-trigger .film-roll-canister.film-cart {
+  margin-right: 1rem;
 }
 
-.film-album-note {
-  max-width: 42ch;
-  margin: 0.5rem 0 0;
+/* ==========================================================================
+   Page layout — shelf → table.
+   The rolls stand on one continuous shelf, each labelled like an index card
+   (number, title, year, frame count). The open roll is laid out below as
+   "on the table", with its own heading and a Rewind control.
+   ========================================================================== */
+
+.photos-film-page .page-header {
+  padding-block-end: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.film-archive {
+  margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.film-archive-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+}
+
+.film-archive-bar h2,
+.film-archive-bar p {
+  margin: 0;
+  font-family: var(--font-film-label);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.film-archive-bar h2 {
+  color: var(--color-film-ink);
+}
+
+.film-archive-bar p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--color-film-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.film-archive-bar p span {
   color: var(--color-film-muted);
-  font-family: var(--font-film-body);
-  font-size: var(--text-film-base);
-  line-height: 1.45;
+  font-weight: 400;
 }
 
-.film-frame-button {
+.film-archive.has-active-roll .film-archive-bar p span {
+  display: none;
+}
+
+.film-archive {
+  margin-bottom: clamp(3.5rem, 7vw, 5.5rem);
+}
+
+/* the shelf */
+.film-roll-shelf {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: 0;
+  margin-top: 0.75rem;
+  padding: 0;
+  overflow: visible;
+  border: 0;
 }
 
-/* The free end is a real film leader: it stays attached to the last frame,
-   then its upper edge drops into the rounded, half-height tail of a roll. */
-.film-strip-tail {
-  flex-basis: clamp(6rem, 9vw, 9rem);
-  margin-left: 0;
-  clip-path: none;
-  -webkit-mask: radial-gradient(55% 58% at 100% 0, transparent 99%, #000 100%);
-  mask: radial-gradient(55% 58% at 100% 0, transparent 99%, #000 100%);
-}
-
-.film-strip-tail::before,
-.film-strip-tail::after {
-  right: 0.5rem;
-  left: 0.5rem;
-}
-
-/* Film rises from the cartridge on a shaped leader before reaching frame one.
-   The canister overlays its leftmost portion, making it read as one connected
-   physical strip instead of an abrupt rectangular seam. */
-.film-strip-leader {
+.film-roll-trigger,
+.film-roll-trigger:hover {
   position: relative;
-  z-index: 1;
-  flex: 0 0 clamp(5.5rem, 8vw, 8rem);
-  align-self: stretch;
-  margin-right: 0;
-  background: var(--color-film-stock);
-  clip-path: polygon(
-    0 53%,
-    16% 53%,
-    22% 52%,
-    27% 48%,
-    31% 40%,
-    34% 30%,
-    35% 19%,
-    37% 9%,
-    41% 2%,
-    46% 0,
-    100% 0,
-    100% 100%,
-    0 100%
-  );
-}
-
-.film-strip-leader::before,
-.film-strip-leader::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  height: 0.66rem;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to right,
-    transparent 0 0.42rem,
-    var(--color-film-paper) 0.42rem 1.02rem,
-    transparent 1.02rem 1.44rem
-  );
-}
-
-.film-strip-leader::before {
-  top: 0.64rem;
-  right: 0.5rem;
-  left: 42%;
-}
-
-.film-strip-leader::after {
-  right: 0.5rem;
-  bottom: 0.64rem;
-  left: 0.5rem;
-}
-
-/* The free leader sits after the last frame, with its upper edge falling away
-   toward the right-hand end of the film. */
-.film-strip-tail {
-  flex-basis: clamp(7rem, 11vw, 11rem);
-  margin-left: 0;
-  clip-path: polygon(
-    0 0,
-    47% 0,
-    51% 1%,
-    54% 4%,
-    57% 10%,
-    59% 20%,
-    60% 30%,
-    64% 39%,
-    70% 45%,
-    79% 49%,
-    100% 51%,
-    100% 100%,
-    0 100%
-  );
-}
-
-/* The strip cannot have a solid parent background here: it would fill the
-   leader's curved cut-out. Each physical piece paints its own black stock. */
-.film-film-viewport .film-strip-horizontal {
-  padding: 0 clamp(1.5rem, 4vw, 4rem) 0 0;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 0;
+  min-height: 0;
+  padding: 0 0 1.25rem;
+  border: 0;
+  border-radius: 0;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
   background: transparent;
+  color: var(--color-film-ink);
+  text-align: left;
+  opacity: 1;
+  transform: none;
+  cursor: pointer;
 }
 
-.film-film-viewport .film-strip-horizontal ol {
-  align-self: stretch;
+.film-roll-trigger::after {
+  display: none;
+}
+
+.film-roll-trigger:focus-visible {
+  outline-color: var(--color-film-ink);
+}
+
+.film-roll-stand {
+  position: relative;
+  display: grid;
+  place-items: end start;
+  height: clamp(10rem, 13vw, 12.25rem);
+  padding-left: 0.25rem;
+  padding-top: 1.25rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--color-film-ink) 55%, transparent);
+  box-shadow: 0 0.55rem 0.7rem -0.6rem rgba(0, 0, 0, 0.28);
+}
+
+.film-roll-trigger .film-roll-canister.film-cart {
+  margin: 0 1rem 0.15rem 0;
+}
+
+.film-roll-meta {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 1rem 1rem 0 0.25rem;
+}
+
+.film-roll-number,
+.film-roll-detail {
+  font-family: var(--font-film-label);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-film-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.film-roll-title {
+  overflow: hidden;
+  font-family: var(--font-film-display);
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.film-roll-trigger .film-roll-action {
+  justify-self: start;
+  align-self: end;
+  margin: 0.9rem 0 0 0.25rem;
+  padding: 0.35rem 0.55rem 0.3rem;
+  border: 1px solid color-mix(in oklch, var(--color-film-ink) 35%, transparent);
+  color: var(--color-film-ink);
+  font-family: var(--font-film-label);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background-color 180ms var(--film-ease), color 180ms var(--film-ease), border-color 180ms var(--film-ease);
+}
+
+.film-roll-trigger .film-roll-action::after {
+  content: " →";
+}
+
+.film-roll-trigger[aria-selected="true"] .film-roll-action {
+  border-color: var(--color-film-ink);
+  background: var(--color-film-ink);
+  color: var(--color-film-paper);
+}
+
+.film-roll-trigger[aria-selected="true"] .film-roll-action::after {
+  content: " ↓";
+}
+
+.film-roll-trigger[aria-selected="true"] .film-roll-title {
+  font-style: italic;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .film-roll-trigger[aria-selected="false"]:hover .film-roll-action {
+    border-color: var(--color-film-ink);
+  }
+}
+
+/* the table */
+.film-unspool-stage {
+  padding-top: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+.film-album-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.film-album-rewind {
+  display: inline-flex;
   align-items: center;
-  width: max-content;
-  min-width: max-content;
+  gap: 0.45rem;
+  min-height: 2.5rem;
   padding: 0 0.9rem;
-  background: var(--color-film-stock);
+  border: 1px solid var(--color-film-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-film-ink);
+  font-family: var(--font-film-label);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms var(--film-ease), color 160ms var(--film-ease);
 }
 
-.film-film-viewport .film-strip-horizontal ol::before {
-  top: 0.64rem;
+.film-album-rewind span {
+  font-size: 0.9rem;
+  letter-spacing: 0;
 }
 
-.film-film-viewport .film-strip-horizontal ol::after {
-  bottom: 0.64rem;
+.film-album-rewind:hover,
+.film-album-rewind:focus-visible {
+  background: var(--color-film-ink);
+  color: var(--color-film-paper);
 }
 
-/* The roll follows the user's drag/scroll position exactly. */
-.film-film-viewport,
-.film-film-viewport .film-strip-horizontal {
-  scroll-snap-type: none;
+.film-album-rewind:focus-visible {
+  outline: 2px solid var(--color-film-ink);
+  outline-offset: 3px;
 }
 
-.film-film-viewport .film-strip-horizontal li {
-  scroll-snap-align: none;
+@media (max-width: 47.99rem) {
+  .film-roll-shelf {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(10rem, 44vw);
+    margin-inline: calc(-1 * var(--space-film-md, 1rem));
+    padding-inline: var(--space-film-md, 1rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--space-film-md, 1rem);
+    scrollbar-width: none;
+  }
+
+  .film-roll-shelf::-webkit-scrollbar {
+    display: none;
+  }
+
+  .film-roll-trigger {
+    scroll-snap-align: start;
+  }
+
+  .film-roll-stand {
+    height: 10rem;
+  }
+
+  .film-archive-bar p span {
+    display: none;
+  }
+}
+
+.film-roll-stand > .film-roll-canister {
+  justify-self: start;
 }

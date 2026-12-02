@@ -1,0 +1,597 @@
+/* Art page: a sketchbook you can flip through.
+   Leaves are stacked in 3D. Each one turns on the spine (its left edge).
+   Depth is set from JS as --depth (0 = the page on top of its stack). */
+
+.flipbook {
+  --hand: "Reenie Beanie", "Bradley Hand", "Segoe Print", cursive;
+  --page-paper: #fbfaf6;
+  --page-aspect: 0.72;       /* page width / height */
+  --turn: 0.9s;
+  margin: clamp(0.5rem, 2vw, 1.25rem) auto clamp(3.5rem, 7vw, 5rem);
+  color: #111;
+  width: 100%;
+  display: grid;
+  justify-items: stretch;
+  gap: clamp(0.9rem, 2vw, 1.4rem);
+}
+
+.flipbook > .flipbook-count { justify-self: center; }
+
+.flipbook-count {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: #666;
+}
+
+.flipbook-stage {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  perspective: 2600px;
+  perspective-origin: 50% 30%;
+  padding: 1.5rem 0 2.25rem;
+  overflow-x: clip;
+}
+
+.flipbook-book {
+  --pw: 50cqw;
+  --ph: calc(50cqw / var(--page-aspect));
+  position: relative;
+  width: min(54rem, 94%);
+  aspect-ratio: calc(2 * var(--page-aspect));
+  container-type: inline-size;
+  transform-style: preserve-3d;
+  transform: rotateX(9deg);
+}
+
+/* The cover board peeking out behind the pages, and the shadow on the table. */
+.flipbook-book::before,
+.flipbook-book::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.flipbook-book::before {
+  inset: -1.6cqw -1.4cqw -2.2cqw;
+  border-radius: 0.6cqw;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 0.6px, transparent 0.9px) 0 0 / 5px 5px,
+    linear-gradient(90deg, #161616 0 49.4%, #050505 49.4% 50.6%, #161616 50.6%);
+  transform: translateZ(-30px);
+  box-shadow: 0 2.4cqw 4cqw rgba(0, 0, 0, 0.28);
+}
+
+.flipbook-book::after {
+  left: 6%;
+  right: 6%;
+  bottom: -5cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), transparent);
+  transform: translateZ(-40px);
+}
+
+/* Base pages: the title page under every leaf on the left, an endpaper on the right. */
+.fb-base {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  transform: translateZ(-20px);
+}
+
+.fb-base--left { left: 0; }
+.fb-base--right { left: 50%; }
+
+.fb-leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  /* Under the top page, the stack fans out a little so its edges show. */
+  /* Same function list in both states, so the turn interpolates rotateY 0 → -180
+     and the page lifts toward the reader instead of sinking through the stack. */
+  transform:
+    translateZ(calc(var(--depth, 0) * -2px))
+    rotateY(0deg)
+    translate(calc(var(--depth, 0) * 0.55cqw), calc(var(--depth, 0) * 0.22cqw))
+    rotateZ(calc(var(--depth, 0) * 0.55deg));
+  transition: transform var(--turn) cubic-bezier(0.645, 0.045, 0.355, 1), visibility 0s;
+}
+
+.fb-leaf.is-flipped {
+  transform:
+    translateZ(calc(var(--depth, 0) * -2px))
+    rotateY(-180deg)
+    translate(calc(var(--depth, 0) * 0.55cqw), calc(var(--depth, 0) * 0.22cqw))
+    rotateZ(calc(var(--depth, 0) * -0.55deg));
+}
+
+.fb-leaf[data-hidden="true"] {
+  visibility: hidden;
+  transition: transform var(--turn) cubic-bezier(0.645, 0.045, 0.355, 1), visibility 0s var(--turn);
+}
+
+.fb-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.fb-face--back { transform: rotateY(180deg); }
+
+/* ---------- Paper ---------- */
+
+.fb-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.11) 0.55px, transparent 0.8px) 0 0 / 1.6cqw 1.6cqw,
+    var(--page-paper);
+  font-size: 1cqw;
+}
+
+/* Shading toward the spine. */
+.fb-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.04) 7%, transparent 16%, transparent 96%, rgba(0, 0, 0, 0.05));
+}
+
+.fb-face--back .fb-page::after,
+.fb-base--left .fb-page::after {
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.04) 7%, transparent 16%, transparent 96%, rgba(0, 0, 0, 0.05));
+}
+
+.fb-face--front .fb-page { border-radius: 0 0.5cqw 0.5cqw 0; }
+.fb-face--back .fb-page,
+.fb-base--left .fb-page { border-radius: 0.5cqw 0 0 0.5cqw; }
+
+/* Pages lower in the stack sit in shadow, and their edges read as a stack. */
+.fb-page { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.fb-leaf:not([data-depth="0"]) .fb-page { filter: brightness(0.94); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
+
+/* A soft shadow sweeps across the page while it turns. */
+.fb-leaf.is-turning .fb-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 70%);
+  animation: fb-shade var(--turn) ease-in-out both;
+}
+
+@keyframes fb-shade {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+.fb-page--endpaper {
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.18) 0.6px, transparent 0.9px) 0 0 / 0.9cqw 0.9cqw,
+    #f3f1ea;
+}
+
+.fb-page-number {
+  position: absolute;
+  bottom: 3.2%;
+  right: 7%;
+  font-family: var(--heading-font, "EB Garamond", serif);
+  font-size: max(0.6rem, 1.15cqw);
+  font-style: italic;
+  color: #777;
+}
+
+.fb-face--back .fb-page-number { right: auto; left: 7%; }
+
+.fb-hand {
+  font-family: var(--hand);
+  font-weight: 400;
+  line-height: 1;
+  margin: 0;
+  color: #1b1b1b;
+}
+
+/* ---------- Art (greyscale until you look) ---------- */
+
+.fb-art {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  font: inherit;
+  color: inherit;
+}
+
+.fb-art img {
+  display: block;
+  filter: grayscale(1) contrast(1.05);
+  transition: filter 0.45s ease;
+}
+
+.fb-art:hover img,
+.fb-art:focus-visible img { filter: none; }
+
+.fb-art:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 4px;
+}
+
+/* Taped print */
+.fb-art--taped {
+  top: 11%;
+  left: 50%;
+  translate: -50% 0;
+  rotate: var(--tilt);
+  padding: 1.1cqw 1.1cqw 3.2cqw;
+  background: #fff;
+  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+.fb-art--taped img {
+  max-width: calc(var(--pw) * 0.62);
+  max-height: calc(var(--ph) * 0.5);
+}
+
+.fb-tape {
+  position: absolute;
+  top: -1.4cqw;
+  left: 50%;
+  width: 9cqw;
+  height: 2.6cqw;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: rgba(225, 222, 210, 0.78);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  mask: linear-gradient(90deg, transparent 0 2%, #000 2% 98%, transparent 98%);
+}
+
+.fb-clip {
+  position: absolute;
+  top: 7%;
+  right: 13%;
+  width: 3cqw;
+  rotate: 18deg;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+  pointer-events: none;
+}
+
+/* Lace cameo */
+.fb-art--cameo {
+  top: 6%;
+  left: 50%;
+  width: 72%;
+  aspect-ratio: 600 / 720;
+  translate: -50% 0;
+  rotate: calc(var(--tilt) * 0.6);
+}
+
+.fb-cameo-lace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 0.3cqw 0.4cqw rgba(0, 0, 0, 0.2));
+}
+
+.fb-cameo-window {
+  position: absolute;
+  left: 21%;
+  top: 19%;
+  width: 58%;
+  height: 63%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #ddd;
+}
+
+.fb-cameo-window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fb-page--cameo .fb-caption { bottom: 9%; }
+
+.fb-doodle {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.fb-doodle--stars { top: 6%; right: 8%; width: 7cqw; }
+
+/* Torn, full bleed */
+.fb-art--torn {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 60%;
+  clip-path: polygon(0 0, 100% 0, 100% 93%, 94% 96%, 88% 92%, 81% 97%, 74% 93%, 67% 98%, 60% 94%, 52% 97%, 45% 92%, 38% 97%, 30% 93%, 23% 98%, 15% 93%, 8% 97%, 0 94%);
+}
+
+.fb-art--torn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fb-lace--small {
+  position: absolute;
+  top: 52%;
+  right: 7%;
+  width: 11cqw;
+  rotate: 14deg;
+  pointer-events: none;
+  filter: drop-shadow(0 0.2cqw 0.3cqw rgba(0, 0, 0, 0.2));
+}
+
+.fb-page--torn .fb-caption {
+  left: 12%;
+  right: 22%;
+  bottom: 12%;
+  padding: 1.6cqw 1.8cqw;
+  background: #fff;
+  rotate: calc(var(--tilt) * -0.8);
+  box-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.14);
+  text-align: left;
+}
+
+/* Stamp */
+.fb-art--stamp {
+  top: 12%;
+  left: 50%;
+  translate: -50% 0;
+  rotate: var(--tilt);
+  padding: 1.2cqw;
+  background: #fff;
+  --perf: radial-gradient(circle at 50% 50%, transparent 0.55cqw, #000 0.58cqw);
+  mask:
+    var(--perf) 0 0 / 1.6cqw 1.6cqw round,
+    linear-gradient(#000, #000) center / calc(100% - 1.6cqw) calc(100% - 1.6cqw) no-repeat;
+  filter: drop-shadow(0 0.4cqw 0.6cqw rgba(0, 0, 0, 0.22));
+}
+
+.fb-art--stamp img {
+  max-width: calc(var(--pw) * 0.56);
+  max-height: calc(var(--ph) * 0.46);
+}
+
+.fb-postmark {
+  position: absolute;
+  top: 8%;
+  right: 6%;
+  width: 15cqw;
+  rotate: -12deg;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* Caption */
+.fb-caption {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 10%;
+  text-align: center;
+}
+
+.fb-caption-title {
+  font-size: max(1.05rem, 3.4cqw);
+}
+
+.fb-caption-meta {
+  margin: 0.5cqw 0 0;
+  font-size: max(0.58rem, 1.15cqw);
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: #555;
+}
+
+.fb-caption-note {
+  margin: 0.8cqw 0 0;
+  font-family: var(--heading-font, "EB Garamond", serif);
+  font-style: italic;
+  font-size: max(0.7rem, 1.45cqw);
+  color: #333;
+}
+
+/* ---------- Title, blank and end pages ---------- */
+
+.fb-page--title {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 1.4cqw;
+  padding: 0 9%;
+}
+
+.fb-lace--doily {
+  position: absolute;
+  top: -9cqw;
+  left: -9cqw;
+  width: 26cqw;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.fb-title-hello { font-size: max(0.95rem, 2.6cqw); rotate: -3deg; color: #444; }
+
+.fb-title-name {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", serif);
+  font-weight: 500;
+  font-size: max(1.35rem, 4.6cqw);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+
+.fb-title-sub { font-size: max(0.95rem, 2.4cqw); color: #555; }
+
+.fb-doodle--swirl { position: static; width: 10cqw; }
+
+.fb-title-medium {
+  position: absolute;
+  bottom: 7%;
+  left: 9%;
+  font-size: max(0.85rem, 2cqw);
+  color: #555;
+  rotate: -2deg;
+}
+
+.fb-title-medium span { color: #999; }
+
+.fb-page--blank .fb-doodle--underline-blank {
+  top: 46%;
+  left: 30%;
+  width: 40%;
+  opacity: 0.35;
+}
+
+.fb-page--end {
+  display: grid;
+  place-items: center;
+}
+
+.fb-lace--flower-end {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  width: 26cqw;
+  translate: -50% 0;
+  rotate: 8deg;
+  pointer-events: none;
+  filter: drop-shadow(0 0.3cqw 0.4cqw rgba(0, 0, 0, 0.18));
+}
+
+.fb-end-text {
+  margin-top: 22cqw;
+  font-size: max(1.1rem, 3.6cqw);
+  rotate: -2deg;
+}
+
+.fb-doodle--cherries-end { bottom: 12%; right: 14%; width: 7cqw; }
+
+/* ---------- Controls ---------- */
+
+.flipbook-controls {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.flipbook-round {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: #111;
+  color: #fff;
+  font-size: 1.15rem;
+  cursor: pointer;
+  box-shadow: 0 0.35rem 0.8rem rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.flipbook-round:hover:not(:disabled) { transform: translateY(-2px); background: #000; }
+.flipbook-round:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+.flipbook-round:disabled { opacity: 0.25; cursor: default; box-shadow: none; }
+
+.flipbook-position {
+  min-width: 4.5rem;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  background: #111;
+  color: #fff;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Small screens: taller pages so the work still reads ---------- */
+
+@media (max-width: 640px) {
+  .flipbook { --page-aspect: 0.62; }
+  .flipbook-stage { padding: 0.75rem 0 1.5rem; perspective: 1600px; }
+  .flipbook-book { width: 96%; transform: rotateX(5deg); }
+  .fb-caption-note { display: none; }
+  .fb-art--cameo { width: 84%; }
+  .fb-page--torn .fb-caption { left: 8%; right: 8%; }
+  .fb-lace--small { display: none; }
+  .fb-title-medium { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipbook { --turn: 0.01s; }
+}
+
+/* "coming soon" note taped over the corner of the sketchbook */
+.flipbook-stage { position: relative; }
+
+.fb-soon {
+  position: absolute;
+  z-index: 400;
+  top: 0.4rem;
+  right: max(0.5rem, calc(50% - min(27rem, 47%) - 1.5rem));
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 1.1rem 1.6rem 1rem;
+  background: #fff;
+  box-shadow: 0 0.6rem 1.2rem -0.5rem rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  rotate: 4deg;
+  pointer-events: none;
+}
+
+.fb-soon::before {
+  content: "";
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  width: 4.6rem;
+  height: 1.3rem;
+  translate: -50% 0;
+  rotate: -5deg;
+  background: rgba(225, 222, 210, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.fb-soon-main {
+  font-family: var(--hand);
+  font-size: 2.5rem;
+  line-height: 1;
+  color: #111;
+}
+
+.fb-soon-sub {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: #666;
+}
+
+@media (max-width: 640px) {
+  .fb-soon { top: -0.6rem; right: 0.6rem; padding: 0.7rem 1rem 0.6rem; }
+  .fb-soon-main { font-size: 1.6rem; }
+}

@@ -1,0 +1,76 @@
+/* /pages/coming-soon: a note taped to the page, in the sketchbook's voice. */
+
+.soon {
+  display: grid;
+  place-items: center;
+  min-height: 55vh;
+  padding: clamp(2rem, 6vw, 4rem) 0;
+}
+
+.soon-card {
+  --hand: "Reenie Beanie", "Bradley Hand", "Segoe Print", cursive;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(100%, 26rem);
+  padding: 2.4rem 2rem 2rem;
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.06) 0.6px, transparent 0.9px) 0 0 / 9px 9px,
+    #fbfaf6;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 1.2rem 2.2rem -1.2rem rgba(0, 0, 0, 0.3), 0 0.2rem 0.5rem rgba(0, 0, 0, 0.05);
+  rotate: -1.5deg;
+  text-align: center;
+  color: #111;
+}
+
+.soon-tape {
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  width: 6rem;
+  height: 1.5rem;
+  translate: -50% 0;
+  rotate: 3deg;
+  background: rgba(225, 222, 210, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.soon-label {
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  background: #111;
+  color: #fff;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+}
+
+.soon-title {
+  margin: 0.2rem 0 0;
+  font-family: var(--hand);
+  font-size: clamp(3rem, 9vw, 4rem);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.soon-text {
+  max-width: 20rem;
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: #333;
+}
+
+.soon-back {
+  margin-top: 0.8rem;
+  font-size: 0.9rem;
+  color: #111;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.soon-back:focus-visible { outline: 2px solid #111; outline-offset: 3px; }

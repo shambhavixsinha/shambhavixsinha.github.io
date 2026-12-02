@@ -1,0 +1,244 @@
+/* Paintings and papers: one wall where framed paintings and framed title
+   pages hang side by side, each with the same small museum label. Paintings
+   use the ornate/classic frames from art-wall.css and colour in on hover;
+   papers sit in a plain black frame with a white mat, like a framed
+   manuscript. Clicking either opens the site viewer with the description. */
+
+.pp {
+  --pp-ink: #111;
+  --pp-muted: #666;
+  --pp-paper: #fbfaf6;
+  --pp-mono: "Courier Prime", "Courier New", ui-monospace, monospace;
+  width: min(100%, 66rem);
+  margin: clamp(0.5rem, 2vw, 1.5rem) auto clamp(3rem, 7vw, 5rem);
+  color: var(--pp-ink);
+}
+
+/* ---------- filter ---------- */
+
+.pp-filter {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: clamp(2.25rem, 5vw, 3.25rem);
+}
+
+.pp-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--pp-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pp-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.pp-filter button span {
+  font-family: var(--pp-mono);
+  font-size: 0.75rem;
+  color: var(--pp-muted);
+}
+
+.pp-filter button[aria-pressed="true"],
+.pp-filter button:hover {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.pp-filter button[aria-pressed="true"] span,
+.pp-filter button:hover span { color: #ccc; }
+
+.pp-filter button:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: 3px; }
+
+/* ---------- the wall ---------- */
+
+.pp-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  align-items: end; /* labels line up along a common rail, like a hang line */
+  gap: clamp(3rem, 6vw, 4.25rem) clamp(2rem, 4.5vw, 3.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-tile {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+.pp-tile[hidden] { display: none; }
+
+/* paintings */
+.pp-frame {
+  position: relative;
+  width: 100%;
+}
+
+.pp-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ratio, auto);
+  object-fit: cover;
+}
+
+.pp-frame--empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.8;
+  padding: 1.5rem;
+  border: 1px solid rgba(17, 17, 17, 0.16);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 10px, rgba(0, 0, 0, 0.035) 10px 11px),
+    var(--pp-paper);
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.3rem;
+  font-style: italic;
+  text-align: center;
+  color: var(--pp-muted);
+}
+
+/* papers: a framed title page */
+.pp-mount {
+  display: block;
+  width: 86%;
+  margin: 0 auto;
+  padding: 0.95rem;
+  border: 0.55rem solid #151515;
+  background: #f6f5f1; /* the mat */
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 1rem 1rem -0.4rem rgba(0, 0, 0, 0.28);
+  cursor: zoom-in;
+  font: inherit;
+  color: inherit;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pp-mount:hover,
+.pp-mount.is-lit,
+.pp-mount:focus-visible { transform: translateY(-4px); }
+.pp-mount:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: 4px; }
+
+.pp-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  aspect-ratio: 8.5 / 11;
+  padding: 13% 11% 8%;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0.3rem 0.6rem rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+.pp-page-venue {
+  font-family: var(--pp-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #777;
+}
+
+.pp-page-title {
+  flex-shrink: 0; /* the faint text lines give way, never the title */
+  margin-top: 0.6rem;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(0.85rem, calc(1.6rem - var(--len, 30) * 0.008rem), 1.12rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.pp-page-venue,
+.pp-page-by,
+.pp-page-rule,
+.pp-page-abstract { flex-shrink: 0; }
+
+.pp-page-lines { flex-shrink: 1; min-height: 0; overflow: hidden; }
+
+.pp-page-by {
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 0.78rem;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.pp-page-rule {
+  width: 28%;
+  margin: 0.2rem 0;
+  border-top: 1px solid #111;
+}
+
+.pp-page-abstract {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pp-page-lines {
+  display: grid;
+  gap: 0.38rem;
+  width: 88%;
+}
+
+.pp-page-lines i {
+  display: block;
+  height: 0.22rem;
+  background: #e6e5e1;
+}
+
+.pp-page-lines i:last-child { width: 60%; }
+
+/* ---------- the shared label ---------- */
+
+.pp-tag-card {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 4.6rem;
+  padding: 0.85rem 1rem 0.95rem;
+  background: #fff;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 0.5rem 1rem -0.7rem rgba(0, 0, 0, 0.25);
+  overflow-wrap: anywhere;
+  align-content: start;
+}
+
+.pp-tag-card h3 {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pp-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: #333;
+}
+
+.pp-note {
+  margin: 0.45rem 0 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-mount,
+  .pp-filter button { transition: none; }
+}

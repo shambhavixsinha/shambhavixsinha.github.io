@@ -1,216 +1,599 @@
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4
- * genre: editorial · macrostructure: Catalogue · theme: Almanac · enrichment: none
- * nav: N6 reading-log masthead · footer: Ft2 inline · tone: personal editorial · anchor hue: ink-blue
- */
+/* Reading log — books stand on a shelf (with Miffy as the bookend),
+   articles are newspaper clippings pinned loosely to the page.
+   Same visual language as the homepage: black-and-white objects on paper,
+   lowercase labels in the homepage tooltip style. */
 
-.stories-log {
-  width: min(100%, 70rem);
-  margin-inline: auto;
-  padding-block: var(--space-stories-xs) var(--space-stories-2xl);
-  color: var(--color-stories-ink);
-  font-family: var(--font-stories-body);
+.reading-room {
+  display: grid;
+  gap: clamp(3.5rem, 7vw, 5.5rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  color: #111;
 }
 
-.stories-log-masthead {
-  padding-block-end: var(--space-stories-xl);
-  border-block-end: var(--rule-stories-thin) solid var(--color-stories-ink);
+.reading-room > section {
+  min-width: 0;
 }
 
-.stories-log-masthead .back-link {
-  margin-block-end: var(--space-stories-xl);
+.reading-label {
+  justify-self: start;
+  width: fit-content;
+  margin: 0 0 1.5rem;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #111;
+  color: #f0f0f0;
+  font-family: var(--body-font);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
 }
 
-.stories-log-kicker,
-.stories-log-section > header p,
-.stories-log-section > header span,
-.stories-log-note > p,
-.stories-log-entry time {
-  font-size: var(--text-stories-xs);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.11em;
+.reading-empty {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* ---- books: the label, and the shelf | rolodex switch -------------- */
+
+.reading-books {
+  min-width: 0;
+  padding-bottom: clamp(4rem, 8vw, 6rem);    /* breathing room before the footer, as on the other pages */
+}
+
+.reading-books-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;               /* the switch sits in the middle */
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+/* The "books" tag isn't shown (the page's headline already says what this is);
+   the heading stays in the page for screen readers. */
+.reading-books-head .reading-label,
+.cc > .reading-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.reading-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #111;
+  border-radius: 999px;
+}
+
+.reading-switch button {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #111;
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.reading-switch button[aria-pressed="true"] { background: #111; color: #fff; }
+.reading-switch button:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+/* ---- the shelf ---------------------------------------------------- */
+/* One shelf that scrolls sideways; the ledge stays put while books slide. */
+
+.reading-shelf-wrap {
+  position: relative;
+}
+
+.reading-shelf {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 4rem 3rem 0 0.75rem;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.6);
+  box-shadow: 0 0.6rem 0.8rem -0.65rem rgba(0, 0, 0, 0.3);
+}
+
+.reading-shelf::-webkit-scrollbar {
+  display: none;
+}
+
+.reading-shelf.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* fade at whichever edge has more books behind it */
+.reading-shelf.has-more-right {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 5rem), transparent);
+}
+
+.reading-shelf.has-more-left {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem);
+  mask-image: linear-gradient(90deg, transparent, #000 4rem);
+}
+
+.reading-shelf.has-more-left.has-more-right {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 5rem), transparent);
+}
+
+.reading-shelf li {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+}
+
+/* ---- spines ---------------------------------------------------------- */
+/* Packed like a real shelf: varied widths, heights and type. Colours are the
+   book's own, shown in black and white until you reach for it. */
+
+.reading-shelf {
+  gap: 0;
+}
+
+.reading-spine {
+  --spine-shade: linear-gradient(90deg, rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.1) 18%, rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0.18) 92%, rgba(0, 0, 0, 0.32));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: var(--spine-w, 3rem);
+  height: var(--spine-h, 16rem);
+  padding: 0.9rem 0 0.7rem;
+  overflow: visible;
+  background: var(--spine-shade), var(--spine-bg, #111);
+  color: var(--spine-ink, #f1efe9);
+  text-decoration: none;
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  filter: grayscale(1);
+  transform-origin: 50% 100%;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+}
+
+.reading-spine:hover,
+.reading-spine.is-lit,
+.reading-spine:focus-visible {
+  filter: grayscale(0);
+  z-index: 2;
+}
+
+/* patterns */
+.reading-spine--bands {
+  background:
+    linear-gradient(var(--spine-ink), var(--spine-ink)) 0 0.5rem / 100% 1px no-repeat,
+    linear-gradient(var(--spine-ink), var(--spine-ink)) 0 0.75rem / 100% 1px no-repeat,
+    linear-gradient(var(--spine-ink), var(--spine-ink)) 0 calc(100% - 0.5rem) / 100% 1px no-repeat,
+    linear-gradient(var(--spine-ink), var(--spine-ink)) 0 calc(100% - 0.75rem) / 100% 1px no-repeat,
+    var(--spine-shade), var(--spine-bg);
+}
+
+/* a band of colour across the head of the spine; the title starts below it
+   so the band never sits on top of the lettering */
+.reading-spine--block {
+  padding-top: calc(var(--spine-h) * 0.15 + 0.9rem);
+  background:
+    linear-gradient(var(--spine-accent), var(--spine-accent)) 0 0.5rem / 100% calc(var(--spine-h) * 0.15) no-repeat,
+    var(--spine-shade), var(--spine-bg);
+}
+
+
+
+.reading-spine--stripe {
+  background:
+    linear-gradient(90deg, transparent 14%, var(--spine-accent) 14% 26%, transparent 26%),
+    var(--spine-shade), var(--spine-bg);
+}
+
+.reading-spine--dots {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--spine-ink) 35%, transparent) 0.7px, transparent 1.1px) 0 0 / 5px 5px,
+    var(--spine-shade), var(--spine-bg);
+}
+
+.reading-spine--cloth {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 3px),
+    var(--spine-shade), var(--spine-bg);
+}
+
+.reading-spine--frame::before,
+.reading-spine--label::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.reading-spine--frame::before {
+  inset: 0.4rem 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--spine-ink) 55%, transparent);
+}
+
+.reading-spine--label::before {
+  top: 14%;
+  bottom: 34%;
+  left: 16%;
+  right: 16%;
+  background: #f6f4ee;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.reading-spine--label {
+  padding-top: calc(var(--spine-h) * 0.14 + 0.5rem);
+}
+
+.reading-spine--label .reading-spine-title {
+  color: #141414;
+}
+
+.reading-spine--label .reading-spine-author {
+  margin-top: auto;
+}
+
+/* title type */
+.reading-spine-title {
+  flex: none;
+  max-height: var(--title-max, calc(100% - 4.5rem));
+  overflow: hidden;
+  font-family: var(--heading-font);
+  font-size: var(--title-size, 1rem);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* long titles: two lines down a wider spine */
+.reading-spine--two-line .reading-spine-title {
+  max-width: calc(var(--spine-w) - 0.7rem);
+  line-height: 1.08;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.reading-spine--italic .reading-spine-title {
+  font-style: italic;
+}
+
+.reading-spine--bold .reading-spine-title {
+  font-family: var(--body-font);
+  font-size: var(--title-size, 1rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.reading-spine--spaced .reading-spine-title {
+  font-family: var(--body-font);
+  font-size: var(--title-size, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
-.stories-log-kicker {
-  margin: 0 0 var(--space-stories-sm);
-  color: var(--color-stories-muted);
+.reading-spine--condensed .reading-spine-title {
+  font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--title-size, 1rem);
+  font-weight: 700;
+  font-stretch: condensed;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.stories-log h1 {
-  max-width: 10ch;
-  margin: 0;
-  font-family: var(--font-stories-display);
-  font-size: var(--text-stories-display);
+/* letters stacked upright, like L I S E T T E */
+.reading-spine--upright .reading-spine-title {
+  font-family: var(--body-font);
+  font-size: var(--title-size, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  text-orientation: upright;
+  transform: none;
+}
+
+.reading-spine--thin {
+  padding-top: 0.6rem;
+}
+
+.reading-spine--thin .reading-spine-title {
+  font-family: var(--body-font);
+  font-size: var(--title-size, 0.55rem);
+  font-weight: 600;
   font-style: normal;
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.stories-log-intro {
-  max-width: 42ch;
-  margin: var(--space-stories-md) 0 0;
-  color: var(--color-stories-muted);
-  font-size: var(--text-stories-md);
-  line-height: 1.45;
+.reading-spine--thin .reading-spine-author {
+  display: none;
 }
 
-.stories-log-ledger {
+/* author: bottom by default, sometimes at the top */
+.reading-spine-author {
+  margin-top: auto;
+  flex: none;
+  max-height: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--body-font);
+  font-size: var(--author-size, 0.6rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  opacity: 0.85;
+}
+
+.reading-spine--author-top .reading-spine-author {
+  order: -1;
+  margin-top: 0;
+}
+
+.reading-spine--author-top .reading-spine-title {
+  margin-top: auto;
+}
+
+.reading-spine--author-top .reading-spine-mark {
+  margin-top: 0;
+}
+
+/* publisher mark at the foot */
+.reading-spine-mark {
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-block-end: var(--rule-stories-thin) solid var(--color-stories-rule);
+  place-items: center;
+  min-width: 0.5rem;
+  font-family: var(--body-font);
+  font-size: clamp(0.55rem, calc(var(--spine-w) * 0.24), 0.85rem);
+  font-weight: 800;
+  line-height: 1;
 }
 
-.stories-log-section {
+.reading-spine--author-top .reading-spine-mark,
+.reading-spine:not(.reading-spine--author-top) .reading-spine-author + .reading-spine-mark {
+  margin-top: 0;
+}
+
+.reading-spine-mark--dot {
+  width: 0.45rem;
+  height: 0.45rem;
   min-width: 0;
-  padding-block: var(--space-stories-xl);
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.stories-log-section + .stories-log-section {
-  padding-inline-start: var(--space-stories-xl);
-  border-inline-start: var(--rule-stories-thin) solid var(--color-stories-rule);
+.reading-spine-mark--square {
+  width: 0.5rem;
+  height: 0.5rem;
+  min-width: 0;
+  border: 1px solid currentColor;
 }
 
-.stories-log-section > header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-stories-sm);
-  padding-block-end: var(--space-stories-sm);
-  border-block-end: var(--rule-stories-thin) solid var(--color-stories-rule);
+.reading-spine-mark--rule {
+  width: 55%;
+  height: 2px;
+  background: var(--spine-accent);
 }
 
-.stories-log-section > header p,
-.stories-log-section > header span {
+.reading-spine--thin .reading-spine-mark {
+  display: none;
+}
+
+/* leaning book */
+.reading-spine--lean {
+  transform-origin: 0 100%;
+  transform: rotate(-5deg);
+  margin-left: 1.4rem;
+}
+
+/* the homepage tooltip, above the book */
+.reading-spine::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 0.6rem);
+  left: 0;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #111;
+  color: #f0f0f0;
+  font-family: var(--body-font);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  width: max-content;
+  max-width: min(18rem, 70vw);
+  line-height: 1.35;
+  white-space: normal;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 0.25rem;
+  transition: opacity 0.15s ease, translate 0.2s ease;
+}
+
+.reading-spine:hover,
+.reading-spine.is-lit,
+.reading-spine:focus-visible {
+  transform: translateY(-0.9rem) rotate(-2deg);
+  box-shadow: 0 1rem 1.2rem -0.6rem rgba(0, 0, 0, 0.35);
+  outline: none;
+}
+
+/* books on the right half open their label leftward so it stays on screen */
+.reading-spine.is-flipped::after {
+  left: auto;
+  right: 0;
+}
+
+.reading-spine:hover::after,
+.reading-spine.is-lit::after,
+.reading-spine:focus-visible::after {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.reading-bookend {
+  margin-left: 0.6rem;
+}
+
+.reading-bookend img {
+  display: block;
+  width: 6.5rem;
+  height: auto;
+  margin-bottom: -2px;
+  mix-blend-mode: multiply;
+  filter: grayscale(1);
+  transform: rotate(-4deg);
+  transform-origin: 0 100%;
+}
+
+/* ---- clippings ---------------------------------------------------- */
+
+.reading-clippings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: clamp(1.75rem, 3vw, 2.5rem);
   margin: 0;
-}
-
-.stories-log-section > header span {
-  color: var(--color-stories-accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.stories-log-list {
-  margin: 0;
-  padding: 0;
+  padding: 0.5rem 0 0;
   list-style: none;
 }
 
-.stories-log-list > li + li {
-  border-block-start: var(--rule-stories-thin) solid var(--color-stories-rule);
-}
+.reading-clippings li:nth-child(3n + 1) { --tilt: -1.4deg; }
+.reading-clippings li:nth-child(3n + 2) { --tilt: 1deg; margin-top: 1.25rem; }
+.reading-clippings li:nth-child(3n + 3) { --tilt: -0.6deg; }
 
-.stories-log-entry {
+.reading-clipping {
+  position: relative;
   display: grid;
-  gap: var(--space-stories-xs);
-  padding-block: var(--space-stories-lg);
-  color: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 0.55rem;
+  padding: 1.4rem 1.35rem 1.9rem;
+  background:
+    radial-gradient(circle, rgba(17, 17, 17, 0.07) 0.6px, transparent 0.9px) 0 0 / 4px 4px,
+    #fdfdfb;
+  color: #111;
+  text-decoration: none;
+  box-shadow: 0 0.6rem 1.2rem rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(17, 17, 17, 0.06);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  /* torn bottom edge */
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 94% 99%, 87% 96.5%, 79% 99.5%, 70% 96.8%, 61% 99%, 52% 96.4%, 43% 99.4%, 34% 96.9%, 25% 99.2%, 16% 96.6%, 8% 99.3%, 0 97%);
 }
 
-a.stories-log-entry {
-  transition: color var(--dur-stories-short) var(--ease-stories-out), transform var(--dur-stories-short) var(--ease-stories-out);
+/* tape, on the list item so the torn clip-path can't cut it */
+.reading-clippings li {
+  position: relative;
 }
 
-.stories-log-entry strong {
-  font-family: var(--font-stories-display);
-  font-size: var(--text-stories-md);
-  font-style: normal;
+.reading-clippings li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -0.55rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 1.15rem;
+  background: rgba(214, 213, 208, 0.8);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  translate: -50% 0;
+  rotate: calc(var(--tilt, 0deg) * -2 - 2deg);
+  pointer-events: none;
+}
+
+.reading-clipping-source {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.8);
+  font-family: var(--heading-font);
+  font-size: 0.82rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+.reading-clipping-title {
+  font-family: var(--heading-font);
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: 400;
-  line-height: 1.05;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
 }
 
-.stories-log-entry > span,
-.stories-log-entry > em,
-.stories-log-entry > p {
-  max-width: 48ch;
-  margin: 0;
-  color: var(--color-stories-muted);
-  font-size: var(--text-stories-base);
-  line-height: 1.5;
-}
-
-.stories-log-entry > em {
-  font-style: normal;
-}
-
-.stories-log-entry > .stories-log-link {
-  margin-block-start: var(--space-stories-2xs);
-  color: var(--color-stories-accent);
-  font-size: var(--text-stories-xs);
-  font-variant-caps: all-small-caps;
+.reading-clipping-byline,
+.reading-clipping-read {
+  font-family: var(--body-font);
+  font-size: 0.7rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: #555;
 }
 
-.stories-log-entry time {
-  color: var(--color-stories-muted);
-}
-
-.stories-log-empty {
+.reading-clipping-note {
   margin: 0;
-  padding-block: var(--space-stories-lg);
-  color: var(--color-stories-muted);
-  font-size: var(--text-stories-base);
+  color: #333;
+  font-size: 0.92rem;
   line-height: 1.5;
 }
 
-.stories-log-note {
-  display: grid;
-  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
-  gap: var(--space-stories-lg);
-  max-width: 52rem;
-  padding-block: var(--space-stories-xl);
+.reading-clipping-read {
+  justify-self: start;
+  margin-top: 0.4rem;
+  color: #111;
+  border-bottom: 1px solid #111;
 }
 
-.stories-log-note > p,
-.stories-log-note > span {
-  margin: 0;
+a.reading-clipping:hover,
+a.reading-clipping:focus-visible {
+  transform: rotate(0deg) translateY(-0.35rem);
+  box-shadow: 0 1.1rem 1.8rem rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(17, 17, 17, 0.1);
+  outline: none;
 }
 
-.stories-log-note > p {
-  color: var(--color-stories-muted);
-}
-
-.stories-log-note > span {
-  max-width: 45ch;
-  font-size: var(--text-stories-md);
-  line-height: 1.45;
-}
-
-a.stories-log-entry:hover {
-  color: var(--color-stories-accent);
-  transform: translateX(var(--space-stories-xs));
-}
-
-a.stories-log-entry:focus-visible {
-  outline: 2px solid var(--color-stories-focus);
-  outline-offset: var(--space-stories-xs);
-}
-
-a.stories-log-entry:active {
-  transform: translateX(var(--space-stories-xs)) translateY(1px);
-}
-
-@media (max-width: 47.99rem) {
-  .stories-log-ledger {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 700px) {
+  .reading-shelf {
+    padding-right: 2rem;
   }
 
-  .stories-log-section + .stories-log-section {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-    border-block-start: var(--rule-stories-thin) solid var(--color-stories-rule);
+  .reading-bookend img {
+    width: 5rem;
   }
 
-  .stories-log-note {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-stories-sm);
+  .reading-clippings li:nth-child(3n + 2) {
+    margin-top: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  a.stories-log-entry {
+  .reading-spine,
+  .reading-clipping,
+  .reading-switch button {
     transition: none;
   }
 }

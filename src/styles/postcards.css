@@ -1,0 +1,191 @@
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5
+ * genre: personal correspondence · macrostructure: workbench · theme: site correspondence
+ * checks: write controls remain browser-local, postcard browsing survives at all widths, the sidecard stays legible when stacked
+ */
+
+.postcards-section--sendanote {
+  width: min(100%, var(--max-width));
+  margin: var(--space-postcards-xl) auto var(--space-postcards-2xl);
+}
+
+.postcards-layout--sendanote {
+  display: grid;
+  grid-template-columns: minmax(17rem, 0.62fr) minmax(0, 1.38fr);
+  gap: clamp(var(--space-postcards-lg), 4vw, var(--space-postcards-2xl));
+  width: 100%;
+  max-width: none;
+  align-items: start;
+}
+
+.postcard-sidecard {
+  position: sticky;
+  top: var(--space-postcards-lg);
+  padding: clamp(var(--space-postcards-lg), 3vw, var(--space-postcards-xl));
+  border: 1px solid var(--color-postcards-rule);
+  border-radius: 1.75rem;
+  background: linear-gradient(180deg, var(--card-strong), var(--card));
+  box-shadow: var(--shadow);
+}
+
+.postcard-sidecard-intro {
+  padding-bottom: var(--space-postcards-lg);
+  border-bottom: 1px solid var(--color-postcards-rule);
+}
+
+.postcard-sidecard .panel-label,
+.postcard-gallery-head .panel-label {
+  display: block;
+  margin: 0 0 var(--space-postcards-xs);
+  color: var(--color-postcards-muted);
+  font-family: var(--font-postcards-display);
+  font-size: var(--text-postcards-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.postcard-sidecard-intro h1,
+.postcard-sidecard-intro h2 {
+  margin: 0;
+  font-family: var(--font-postcards-display);
+  font-size: var(--text-postcards-display);
+  font-weight: 700;
+  letter-spacing: -0.075em;
+  line-height: 0.84;
+}
+
+.postcard-sidecard-intro p {
+  max-width: 18ch;
+  margin: var(--space-postcards-md) 0 0;
+  color: var(--color-postcards-muted);
+  font-family: var(--font-postcards-body);
+  font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+  line-height: 1.16;
+}
+
+.postcard-sidecard-form {
+  padding-top: var(--space-postcards-lg);
+}
+
+.postcard-sidecard .postcard-form {
+  gap: var(--space-postcards-sm);
+}
+
+.postcard-sidecard .postcard-form label {
+  gap: var(--space-postcards-xs);
+}
+
+.postcard-sidecard .postcard-form label span,
+.postcard-sidecard .form-note {
+  color: var(--color-postcards-muted);
+  font-family: var(--font-postcards-body);
+}
+
+.postcard-sidecard .postcard-form input,
+.postcard-sidecard .postcard-form textarea {
+  border-color: var(--color-postcards-rule);
+  border-radius: 0.75rem;
+  background: var(--card-strong);
+}
+
+.postcard-sidecard .postcard-form input:focus,
+.postcard-sidecard .postcard-form textarea:focus {
+  outline: 2px solid var(--color-postcards-focus);
+  outline-offset: 2px;
+  border-color: var(--color-postcards-focus);
+}
+
+.postcard-sidecard .postcard-form-actions {
+  margin-top: var(--space-postcards-xs);
+}
+
+.postcard-gallery {
+  min-width: 0;
+}
+
+.postcard-gallery-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-postcards-lg);
+  padding: 0 var(--space-postcards-xs) var(--space-postcards-md);
+  border-bottom: 1px solid var(--color-postcards-rule);
+}
+
+.postcard-gallery-head h2 {
+  margin: 0;
+  font-family: var(--font-postcards-display);
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.postcard-gallery-head p {
+  max-width: 26ch;
+  margin: 0;
+  color: var(--color-postcards-muted);
+  font-family: var(--font-postcards-body);
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.postcards-section--sendanote .postcards-board {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(var(--space-postcards-md), 2.5vw, var(--space-postcards-lg));
+  width: 100%;
+  margin: 0;
+  padding: var(--space-postcards-lg) var(--space-postcards-xs) var(--space-postcards-xs);
+  overflow: visible;
+  overscroll-behavior: auto;
+  scroll-snap-type: none;
+}
+
+.postcards-section--sendanote .postcard-card {
+  min-width: 0;
+  scroll-snap-align: none;
+  scroll-snap-stop: normal;
+  box-shadow: 0 1rem 2rem rgba(17, 17, 17, 0.08);
+}
+
+.postcards-section--sendanote .postcard-card:focus-within {
+  outline: 2px solid var(--color-postcards-focus);
+  outline-offset: var(--space-postcards-xs);
+}
+
+@media (max-width: 58rem) {
+  .postcards-layout--sendanote {
+    grid-template-columns: 1fr;
+  }
+
+  .postcard-sidecard {
+    position: static;
+  }
+}
+
+@media (max-width: 38rem) {
+  .postcards-section--sendanote {
+    margin-block: var(--space-postcards-lg) var(--space-postcards-xl);
+  }
+
+  .postcard-sidecard {
+    padding: var(--space-postcards-lg);
+  }
+
+  .postcard-gallery-head {
+    display: grid;
+    align-items: start;
+    gap: var(--space-postcards-sm);
+  }
+
+  .postcard-gallery-head p {
+    text-align: left;
+  }
+
+  .postcards-section--sendanote .postcards-board {
+    grid-template-columns: 1fr;
+  }
+}

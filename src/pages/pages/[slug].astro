@@ -1,13 +1,33 @@
 ---
+import { buildStamp } from "../../utils/version";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import FilmCanister from "../../components/FilmCanister.astro";
-import { worlds } from "../../data/worlds";
-import "../../../tokens.css";
-import "../../styles/contact.css";
-import "../../styles/photos-film.css";
-import "../../styles/stories-log.css";
-import "../../styles/about.css";
-import aboutHalftone from "../../../layers/about me bird/about-me_background-halftone.png";
+import SiteFooter from "../../components/SiteFooter.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import { worlds, homeObjects } from "../../data/worlds";
+import { notesEndpoint, showGuestbook } from "../../data/notes";
+import { loadPaintingsAndPapers, sentenceCase, type Curio } from "../../utils/paintings-papers";
+import { mineralsFor } from "../../utils/minerals";
+import { loadPhotoReels } from "../../utils/photo-reels";
+import tokensCss from "../../../tokens.css?url";
+import contactCss from "../../styles/contact.css?url";
+// Each feature's stylesheet is linked only on the pages that use it (see pageSheets below).
+import photos_filmCss from "../../styles/photos-film.css?url";
+import stories_logCss from "../../styles/stories-log.css?url";
+import card_catalogCss from "../../styles/card-catalog.css?url";
+import rolodexCss from "../../styles/rolodex.css?url";
+import wordsCss from "../../styles/words.css?url";
+import art_wallCss from "../../styles/art-wall.css?url";
+import art_collageCss from "../../styles/art-collage.css?url";
+import flipbookCss from "../../styles/flipbook.css?url";
+import aboutCss from "../../styles/about.css?url";
+import research_logCss from "../../styles/research-log.css?url";
+import notesCss from "../../styles/notes.css?url";
+import musicCss from "../../styles/music.css?url";
+import travelCss from "../../styles/travel.css?url";
+import paintings_papersCss from "../../styles/paintings-papers.css?url";
+import stonesCss from "../../styles/stones.css?url";
+import { getImage } from "astro:assets";
 import aboutBird from "../../../layers/about me bird/about-me_bird.png";
 import aboutBirdHalftone from "../../../layers/about me bird/about-me_halftone.png";
 import aboutBlackSolid from "../../../layers/about me bird/about-me_black-solid.png";
@@ -20,10 +40,14 @@ type FeedPost = {
   publishedAt?: string;
   publishedYear?: string;
   publishedMonthDay?: string;
+  source?: string;
 };
 
 type SpotifyShelfEntry = {
   artist: string;
+  count?: string;
+  embedUrl?: string;
+  featured?: boolean;
   imageUrl: string;
   subtitle: string;
   title: string;
@@ -76,12 +100,22 @@ function truncate(value: string, maxLength: number) {
 }
 
 function extractMetaValue(document: string, key: string, attr: "property" | "name" = "property") {
-  const pattern = new RegExp(`<meta[^>]+${attr}=["']${escapeRegExp(key)}["'][^>]+content=["']([^"']+)["']`, "i");
-  return decodeEntities(document.match(pattern)?.[1] || "");
+  // Read each <meta> tag's attributes in any order, honouring the quote style,
+  // so titles like "She's So Insane" aren't cut short at the apostrophe.
+  for (const tag of document.match(/<meta\b[^>]*>/gi) || []) {
+    const attrs: Record<string, string> = {};
+    for (const [, name, , value] of tag.matchAll(/([a-z:_-]+)\s*=\s*(["'])([\s\S]*?)\2/gi)) attrs[name.toLowerCase()] = value;
+    if ((attrs[attr] || "").toLowerCase() === key.toLowerCase() && attrs.content) return decodeEntities(attrs.content);
+  }
+  return "";
 }
 
+// Spotify sometimes titles its pages "Listen to <album> on Spotify";
+// keep just the album or playlist name.
 function normalizeSpotifyTitle(value: string) {
   return value
+    .replace(/^\s*listen to\s+/i, "")
+    .replace(/\s+on spotify\s*$/i, "")
     .replace(/\s+\|\s*Spotify$/i, "")
     .replace(/\s+-\s+(Album|Single|EP|Playlist|Compilation)\b.*$/i, "")
     .trim();
@@ -97,13 +131,46 @@ function extractSpotifyYear(dateValue: string, description: string) {
   return "";
 }
 
+// og:description reads "Playlist · Owner · 43 items · 9K saves" for playlists
+// and "Artist · album · 2015 · 18 songs." for albums. Returns "" when the
+// page didn't say, rather than a stand-in like "Spotify".
 function extractSpotifyArtist(description: string, typeLabel: string) {
   const parts = description.split("·").map((part) => part.trim()).filter(Boolean);
+  const isGeneric = (value = "") => !value || /^(spotify|playlist|album|single|ep)$/i.test(value) || /\b(items?|songs?|saves?|likes?)\b/i.test(value) || /listen to/i.test(value);
   if (typeLabel === "playlist") {
-    return parts[1] || "Spotify";
+    // Only trust the "Playlist · Owner · …" shape; anything else falls back to the embed page.
+    return /^playlist$/i.test(parts[0] || "") && !isGeneric(parts[1]) ? parts[1] : "";
   }
-  return parts[0] || "Spotify";
+  if (parts.length < 2) return "";
+  return isGeneric(parts[0]) ? "" : parts[0];
 }
+
+// Spotify's embed page always names the playlist's creator (or the album's
+// artist) next to the title, so it's the fallback when the main page doesn't.
+async function fetchSpotifyCreator(url: string) {
+  const id = url.match(/open\.spotify\.com\/(album|playlist|track)\/([A-Za-z0-9]+)/);
+  if (!id) return "";
+  try {
+    const response = await fetch(`https://open.spotify.com/embed/${id[1]}/${id[2]}`, { headers: spotifyHeaders, signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return "";
+    const html = await response.text();
+    const fromData =
+      html.match(/"subtitle"\s*:\s*"((?:[^"\\]|\\.){1,120})"/)?.[1] ||
+      html.match(/"ownerName"\s*:\s*"((?:[^"\\]|\\.){1,120})"/)?.[1] ||
+      html.match(/"owner"\s*:\s*\{[^{}]*?"(?:displayName|name)"\s*:\s*"((?:[^"\\]|\\.){1,120})"/)?.[1] ||
+      html.match(/"artists"\s*:\s*\[\s*\{[^{}]*?"name"\s*:\s*"((?:[^"\\]|\\.){1,120})"/)?.[1];
+    return fromData ? decodeEntities(JSON.parse(`"${fromData}"`)).trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+const spotifyHeaders = {
+  accept: "text/html,application/xhtml+xml",
+  "accept-language": "en-US,en;q=0.9",
+  // Spotify sends the full page (with the creator's name) to browsers.
+  "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+};
 
 function extractSpotifyType(url: string, ogType: string, title: string) {
   if (/\/playlist\//i.test(url)) return "playlist";
@@ -172,7 +239,7 @@ async function loadSubstackPosts(world: (typeof worlds)[number]) {
           }
         }
 
-        return { title, link, excerpt, publishedAt, publishedYear, publishedMonthDay };
+        return { title, link, excerpt, publishedAt, publishedYear, publishedMonthDay, source: "Substack" };
       })
       .filter((post) => post.title && post.link);
 
@@ -190,6 +257,63 @@ async function loadSubstackPosts(world: (typeof worlds)[number]) {
   }
 }
 
+// Reads one Spotify page's Open Graph tags. Tries the tag reader that handles
+// apostrophes first, then the original pattern, so either page shape works.
+function readSpotifyMeta(html: string) {
+  const read = (key: string, attr: "property" | "name" = "property") => {
+    const value = extractMetaValue(html, key, attr);
+    if (value) return value;
+    const pattern = new RegExp(`<meta[^>]+${attr}=["']${escapeRegExp(key)}["'][^>]+content="([^"]*)"`, "i");
+    return decodeEntities(html.match(pattern)?.[1] || "");
+  };
+  return {
+    title: read("og:title"),
+    description: read("og:description"),
+    image: read("og:image"),
+    type: read("og:type"),
+    releaseDate: read("music:release_date", "name"),
+    // Spotify always fills these in, even when og:description is the
+    // playlist's own blurb instead of "Playlist · Owner · 43 items".
+    songCount: read("music:song_count", "name") || read("music:song_count"),
+    creatorUrl: read("music:creator", "name") || read("music:creator")
+  };
+}
+
+// A Spotify profile page's og:title is the person's display name.
+async function fetchSpotifyProfileName(profileUrl: string) {
+  if (!/^https:\/\/open\.spotify\.com\/user\//.test(profileUrl)) return "";
+  for (const headers of [{ accept: "text/html,application/xhtml+xml" }, spotifyHeaders]) {
+    const meta = await fetchSpotifyPage(profileUrl, headers);
+    const name = (meta?.title || "").replace(/\s*\|\s*Spotify$/i, "").trim();
+    if (name && !/^spotify$/i.test(name)) return name;
+  }
+  return "";
+}
+
+async function fetchSpotifyPage(url: string, headers: Record<string, string>) {
+  try {
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+    return readSpotifyMeta(await response.text());
+  } catch (error) {
+    console.warn(`Spotify page didn't load for ${url}:`, (error as Error).message);
+    return null;
+  }
+}
+
+// Spotify's official oEmbed endpoint: always gives the title and cover art.
+async function fetchSpotifyOembed(url: string) {
+  try {
+    const response = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url.split("?")[0])}`, { signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+    const data = await response.json();
+    return { title: String(data.title || ""), image: String(data.thumbnail_url || "") };
+  } catch (error) {
+    console.warn(`Spotify oEmbed didn't load for ${url}:`, (error as Error).message);
+    return null;
+  }
+}
+
 async function loadSpotifyShelf(world: (typeof worlds)[number]) {
   const items = world.spotifyShelf?.items || [];
 
@@ -199,76 +323,121 @@ async function loadSpotifyShelf(world: (typeof worlds)[number]) {
 
   const entries = await Promise.all(
     items.map(async (item) => {
-      try {
-        const response = await fetch(item.url, {
-          headers: {
-            accept: "text/html,application/xhtml+xml"
-          }
-        });
-
-        if (!response.ok) {
-          throw new Error(`Request failed with ${response.status}`);
+      // 1. the page as before; 2. the page as a browser sees it; 3. oEmbed.
+      let meta = await fetchSpotifyPage(item.url, { accept: "text/html,application/xhtml+xml" });
+      if (!meta?.title || !meta?.image || !meta?.description) {
+        const browser = await fetchSpotifyPage(item.url, spotifyHeaders);
+        if (browser) {
+          meta = {
+            title: meta?.title || browser.title,
+            description: meta?.description || browser.description,
+            image: meta?.image || browser.image,
+            type: meta?.type || browser.type,
+            releaseDate: meta?.releaseDate || browser.releaseDate,
+            songCount: meta?.songCount || browser.songCount,
+            creatorUrl: meta?.creatorUrl || browser.creatorUrl
+          };
         }
+      }
+      let oembedYear = "";
+      if (!meta?.title || !meta?.image) {
+        const oembed = await fetchSpotifyOembed(item.url);
+        if (oembed) {
+          // oEmbed titles for albums read "Title, 2018".
+          const yearTail = oembed.title.match(/^(.*),\s*((?:19|20)\d{2})$/);
+          oembedYear = yearTail?.[2] || "";
+          meta = {
+            title: meta?.title || (yearTail ? yearTail[1] : oembed.title),
+            description: meta?.description || "",
+            image: meta?.image || oembed.image,
+            type: meta?.type || "",
+            releaseDate: meta?.releaseDate || "",
+            songCount: meta?.songCount || "",
+            creatorUrl: meta?.creatorUrl || ""
+          };
+        }
+      }
 
-        const html = await response.text();
-        const rawTitle = extractMetaValue(html, "og:title");
-        const rawDescription = extractMetaValue(html, "og:description");
-        const imageUrl = extractMetaValue(html, "og:image");
-        const ogType = extractMetaValue(html, "og:type");
-        const releaseDate = extractMetaValue(html, "music:release_date", "name");
-        const typeLabel = extractSpotifyType(item.url, ogType, rawTitle);
-
-        return {
-          artist: extractSpotifyArtist(rawDescription, typeLabel),
-          imageUrl,
-          subtitle: rawDescription || "Spotify",
-          title: normalizeSpotifyTitle(rawTitle || item.url),
-          typeLabel,
-          url: item.url,
-          year: extractSpotifyYear(releaseDate, rawDescription),
-          note: item.note
-        };
-      } catch (error) {
-        console.error(`Unable to load Spotify metadata for ${item.url}:`, error);
+      if (!meta?.title || !meta?.image) {
+        console.error(`Unable to load Spotify metadata for ${item.url}`);
         return null;
       }
+
+      const description = meta.description || "";
+      const typeLabel = extractSpotifyType(item.url, meta.type, meta.title);
+      const countMatch = description.match(/(\d[\d,.]*K?)\s+(songs?|items?|tracks?)/i);
+      const songCount = /^\d+$/.test(meta.songCount || "") ? meta.songCount : countMatch?.[1];
+      const idMatch = item.url.match(/open\.spotify\.com\/(album|playlist|track)\/([A-Za-z0-9]+)/);
+      const artist =
+        item.creator ||
+        extractSpotifyArtist(description, typeLabel) ||
+        (await fetchSpotifyCreator(item.url)) ||
+        (typeLabel === "playlist" && meta.creatorUrl ? await fetchSpotifyProfileName(meta.creatorUrl) : "");
+
+      return {
+        count: songCount ? `${songCount} ${songCount === "1" ? "song" : "songs"}` : undefined,
+        embedUrl: idMatch ? `https://open.spotify.com/embed/${idMatch[1]}/${idMatch[2]}?utm_source=generator&theme=0` : undefined,
+        featured: item.featured,
+        artist,
+        imageUrl: meta.image,
+        subtitle: description,
+        title: normalizeSpotifyTitle(meta.title),
+        typeLabel,
+        url: item.url,
+        year: extractSpotifyYear(meta.releaseDate, description) || oembedYear,
+        note: item.note
+      } as SpotifyShelfEntry;
     })
   );
 
-  return entries.filter((entry): entry is SpotifyShelfEntry => Boolean(entry?.url && entry?.imageUrl && entry?.title));
+  const shelf = entries.filter((entry): entry is SpotifyShelfEntry => Boolean(entry?.url && entry?.imageUrl && entry?.title));
+  // Playlists all show the same details: if Spotify didn't give a song count
+  // (or a creator) for one of them, leave it off all of them.
+  const playlists = shelf.filter((entry) => entry.typeLabel === "playlist");
+  if (playlists.some((entry) => !entry.count)) playlists.forEach((entry) => (entry.count = undefined));
+  if (playlists.some((entry) => !entry.artist)) {
+    const missing = playlists.filter((entry) => !entry.artist).map((entry) => entry.title);
+    console.warn(`Spotify didn't name the creator of: ${missing.join(", ")}. Add creator: "…" to those items in worlds.ts.`);
+  }
+  return shelf;
 }
 
-function parseTravelNotesDocument(text: string) {
-  const cleaned = text.replace(/^\uFEFF/, "").trim();
+// Travel tab format, one block per city:
+//   *Notes from Boston
+//   A paragraph or two about the city (lines before the first blank line).
+//
+//   bookstores worth ducking into      ← every line after that is a spot
+//   museum afternoons
+// A new "*Notes from …" line starts the next city.
+type TravelNote = { city: string; blurb: string; spots: string[] };
 
-  if (!cleaned) return [];
+function parseTravelNotesDocument(text: string): TravelNote[] {
+  const lines = text.replace(/^\uFEFF/, "").replace(/\r/g, "").split("\n").map((line) => line.trim());
+  const notes: TravelNote[] = [];
+  let current: { city: string; body: string[] } | null = null;
 
-  const sections = cleaned
-    .split(/\n(?=\*Notes from )/g)
-    .map((section) => section.trim())
-    .filter(Boolean);
+  const finish = () => {
+    if (!current) return;
+    const body = current.body;
+    while (body.length && !body[0]) body.shift();
+    const gap = body.indexOf("");
+    const intro = (gap === -1 ? body : body.slice(0, gap)).filter(Boolean);
+    const spots = (gap === -1 ? [] : body.slice(gap)).filter(Boolean).map((spot) => spot.replace(/^(?:\d+[.)]|[-*•●◦])\s+/, ""));
+    if (current.city && (intro.length || spots.length)) notes.push({ city: current.city, blurb: intro.join("\n"), spots });
+    current = null;
+  };
 
-  return sections
-    .map((section) => {
-      const lines = section
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-      const heading = lines.shift() || "";
-      const cityMatch = heading.match(/^\*Notes from\s+(.+)$/i);
-
-      if (!cityMatch) return null;
-
-      const city = cityMatch[1].trim();
-      const blurb = lines.shift() || "";
-      const spots = lines.filter(Boolean);
-
-      if (!city || !blurb) return null;
-
-      return { city, blurb, spots };
-    })
-    .filter((note): note is { city: string; blurb: string; spots: string[] } => Boolean(note));
+  for (const line of lines) {
+    const heading = line.match(/^\*\s*Notes from\s+(.+)$/i);
+    if (heading) {
+      finish();
+      current = { city: heading[1].replace(/[*:.]+$/, "").trim(), body: [] };
+    } else if (current) {
+      current.body.push(line);
+    }
+  }
+  finish();
+  return notes;
 }
 
 async function loadTravelNotes(world: (typeof worlds)[number]) {
@@ -280,7 +449,10 @@ async function loadTravelNotes(world: (typeof worlds)[number]) {
   }
 
   try {
-    const response = await fetch(`https://docs.google.com/document/d/${documentId}/export?format=txt`, {
+    // Export just the travel tab. Without ?tab= Google exports every tab in the
+    // doc back to back, and the reading log would spill into the last city.
+    const tab = world.travelNotesTabId ? `&tab=${encodeURIComponent(world.travelNotesTabId)}` : "";
+    const response = await fetch(`https://docs.google.com/document/d/${documentId}/export?format=txt${tab}`, {
       headers: {
         accept: "text/plain, */*"
       }
@@ -290,8 +462,7 @@ async function loadTravelNotes(world: (typeof worlds)[number]) {
       throw new Error(`Request failed with ${response.status}`);
     }
 
-    const text = await response.text();
-    const parsedNotes = parseTravelNotesDocument(text);
+    const parsedNotes = parseTravelNotesDocument(await response.text());
     return parsedNotes.length > 0 ? parsedNotes : fallbackNotes;
   } catch (error) {
     console.error(`Unable to load travel notes for ${world.slug}:`, error);
@@ -299,61 +470,785 @@ async function loadTravelNotes(world: (typeof worlds)[number]) {
   }
 }
 
-export function getStaticPaths() {
-  return worlds.map((world, index) => ({
-    params: { slug: world.slug },
-    props: {
-      world,
-      nextWorld: worlds[(index + 1) % worlds.length]
+type ReadingLogData = NonNullable<(typeof worlds)[number]["readingLog"]>;
+
+// Reads the reading-log tab of the Google Doc. Format, one numbered entry per book:
+//   1. White Nights by Fyodor Dostoevsky
+//   An 1848 novella about a lonely dreamer in St Petersburg.     ← optional
+// Any ordinary (un-numbered) lines under a book are its description, shown on
+// its rolodex card; a book without one simply has none.
+// Lines after a heading line "Articles" become clippings; anything before it
+// (or under "Books") goes on the shelf. Article lines can add the publication
+// and a link:  1. Title by Author — The New York Times — https://…
+function parseReadingLogDocument(text: string): ReadingLogData {
+  const log: ReadingLogData = { books: [], articles: [] };
+  let section: "books" | "articles" = "books";
+  let last: ReadingLogData["books"][number] | undefined;   // the entry a description line belongs to
+
+  for (const rawLine of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    const heading = line.replace(/[:*#]/g, "").trim().toLowerCase();
+    if (/^books?$/.test(heading)) { section = "books"; last = undefined; continue; }
+    if (/^(articles?|essays?|clippings?)$/.test(heading)) { section = "articles"; last = undefined; continue; }
+
+    const item = line.match(/^(?:\d+[.)]|[-*•●◦])\s+(.+)$/);
+    if (!item) {
+      // an ordinary line under an entry: its description (stray marks without any words are ignored)
+      if (last && /\p{L}/u.test(line)) last.note = last.note ? `${last.note} ${line}` : line;
+      continue;
     }
-  }));
+
+    let rest = item[1].trim();
+    const url = rest.match(/https?:\/\/\S+/)?.[0];
+    if (url) rest = rest.replace(url, "").replace(/[\s—–|-]+$/, "").trim();
+    const parts = rest.split(/\s+[—–|]\s+|\s+-\s+/).map((part) => part.trim()).filter(Boolean);
+    const main = parts[0] || "";
+    const source = parts[1];
+    const byIndex = main.toLowerCase().lastIndexOf(" by ");
+    const title = (byIndex > 0 ? main.slice(0, byIndex) : main).replace(/^["“]|["”]$/g, "").trim();
+    const byline = byIndex > 0 ? main.slice(byIndex + 4).trim() : undefined;
+    if (!title) continue;
+
+    last = { title, byline, source, url };
+    log[section].push(last);
+  }
+
+  return log;
 }
 
-const { world, nextWorld } = Astro.props;
+// ---------- Articles tab ----------
+// The articles tab is read as HTML so the links on each title come through.
+// One article per list item (numbered or bulleted), the title linked to the piece:
+//   1. "The Mission to Save Claude Monet’s Gardens at Giverny"   ← linked
+// Optional extras on the same line: Title by Author — Publication
+// The publication is filled in from the link when it isn't written out.
+
+const publicationNames: Record<string, string> = {
+  "wsj.com": "The Wall Street Journal",
+  "nytimes.com": "The New York Times",
+  "newyorker.com": "The New Yorker",
+  "theatlantic.com": "The Atlantic",
+  "bbc.com": "BBC",
+  "bbc.co.uk": "BBC",
+  "theguardian.com": "The Guardian",
+  "washingtonpost.com": "The Washington Post",
+  "economist.com": "The Economist",
+  "ft.com": "Financial Times",
+  "bigthink.com": "Big Think",
+  "dirt.fyi": "Dirt",
+  "aeon.co": "Aeon",
+  "vox.com": "Vox",
+  "wired.com": "Wired",
+  "theverge.com": "The Verge",
+  "lrb.co.uk": "London Review of Books",
+  "nybooks.com": "The New York Review of Books",
+  "substack.com": "Substack",
+  "medium.com": "Medium",
+  "thehindu.com": "The Hindu",
+  "indianexpress.com": "The Indian Express",
+  "scroll.in": "Scroll",
+  "nature.com": "Nature",
+  "quantamagazine.org": "Quanta",
+  "smithsonianmag.com": "Smithsonian",
+  "npr.org": "NPR",
+  "nautil.us": "Nautilus"
+};
+
+function decodeEntities(text: string) {
+  const named: Record<string, string> = {
+    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…"
+  };
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === "#") {
+      const value = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return Number.isFinite(value) ? String.fromCodePoint(value) : match;
+    }
+    return named[code.toLowerCase()] ?? match;
+  });
+}
+
+// Google wraps links in https://www.google.com/url?q=<real link>&sa=D…
+function unwrapGoogleLink(href: string) {
+  try {
+    const url = new URL(href);
+    if (/(^|\.)google\.[a-z.]+$/.test(url.hostname) && url.pathname === "/url") return url.searchParams.get("q") || href;
+  } catch {}
+  return href;
+}
+
+function publicationFor(href: string | undefined) {
+  if (!href) return undefined;
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, "");
+    const known = Object.keys(publicationNames).find((domain) => host === domain || host.endsWith(`.${domain}`));
+    return known ? publicationNames[known] : host;
+  } catch {
+    return undefined;
+  }
+}
+
+const stripQuotes = (value: string) => value.replace(/^["“'‘]+|["”'’]+$/g, "").trim();
+const htmlText = (value: string) => decodeEntities(value.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+
+function parseArticlesDocument(html: string): ReadingLogData["articles"] {
+  const body = html.replace(/<head[\s\S]*?<\/head>/i, "");
+  const articles: ReadingLogData["articles"] = [];
+  const blocks = body.match(/<(li|p)\b[^>]*>[\s\S]*?<\/\1>/gi) || [];
+
+  for (const block of blocks) {
+    const isListItem = /^<li/i.test(block);
+    let text = htmlText(block);
+    if (!text) continue;
+
+    // Plain paragraphs only count when typed like a list ("1." or "-").
+    if (!isListItem) {
+      const typed = text.match(/^(?:\d+[.)]|[-*•●◦])\s+(.+)$/);
+      if (!typed) continue;
+      text = typed[1];
+    }
+
+    const anchors = [...block.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
+
+    if (anchors.length) {
+      // The linked words are the title, exactly as written: a "by" inside a
+      // title ("…bombarded by hectic media") stays part of the title.
+      const href = anchors[0][1];
+      const url = unwrapGoogleLink(decodeEntities(href));
+      // Google sometimes splits one link into several pieces; join them back up.
+      let title = stripQuotes(anchors.filter((a) => a[1] === href).map((a) => htmlText(a[2])).join(" ").replace(/\s+/g, " "));
+      let source: string | undefined;
+
+      // A pasted page title often ends in "| Site name".
+      const tail = title.match(/^(.+?)\s+[|–—]\s+([^|–—]{2,40})$/);
+      if (tail) { title = stripQuotes(tail[1]); source = tail[2].trim(); }
+
+      // Anything outside the link can add "by Author" and "— Publication".
+      let byline: string | undefined;
+      const rest = text.replace(htmlText(anchors.filter((a) => a[1] === href).map((a) => a[2]).join(" ")), " ").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim();
+      const by = rest.match(/(?:^|\s)by\s+(.+?)(?:\s+[—–|-]\s+(.+))?$/i);
+      if (by) { byline = by[1].trim(); source = by[2]?.trim() || source; }
+      else {
+        const pub = rest.match(/[—–|-]\s+(.+)$/);
+        if (pub) source = pub[1].trim();
+      }
+
+      if (!title || /^articles?$/i.test(title)) continue;
+      articles.push({ title, byline, source: source || publicationFor(url), url });
+      continue;
+    }
+
+    // No link: "Title by Author — Publication — https://…"
+    const url = text.match(/https?:\/\/\S+/)?.[0];
+    if (url) text = text.replace(url, "").replace(/[\s—–|-]+$/, "").trim();
+    const parts = text.split(/\s+[—–|]\s+|\s+-\s+/).map((part) => part.trim()).filter(Boolean);
+    const main = parts[0] || "";
+    const quoted = /^["“]/.test(main) && /["”]\s*by\s/i.test(main);
+    const byIndex = quoted ? main.search(/["”]\s*by\s/i) + 1 : main.toLowerCase().lastIndexOf(" by ");
+    const title = stripQuotes(byIndex > 0 ? main.slice(0, byIndex) : main);
+    const byline = byIndex > 0 ? main.slice(byIndex).replace(/^\s*by\s+/i, "").trim() : undefined;
+    if (!title || /^articles?$/i.test(title)) continue;
+    articles.push({ title, byline, source: parts[1] || publicationFor(url), url });
+  }
+
+  return articles;
+}
+
+// ---------- Authors from the article pages ----------
+// Each linked article is opened once per build and its byline read from the
+// page's own metadata (schema.org JSON-LD, then the usual author meta tags).
+
+function cleanAuthor(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const name = decodeEntities(value).replace(/^\s*by\s+/i, "").replace(/\s+/g, " ").trim();
+  if (!name || /https?:|www\.|@/i.test(name) || name.length > 80) return undefined;
+  return name;
+}
+
+function joinAuthors(names: string[]) {
+  const unique = [...new Set(names)];
+  if (unique.length === 0) return undefined;
+  if (unique.length === 1) return unique[0];
+  if (unique.length === 2) return `${unique[0]} & ${unique[1]}`;
+  return `${unique[0]} et al.`;
+}
+
+// 1. schema.org JSON-LD (most news sites and WordPress/Yoast). Authors can be
+//    written inline or as a reference ("@id") to a Person elsewhere in the graph.
+function authorsFromJsonLd(html: string) {
+  const blocks: any[] = [];
+  for (const match of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { blocks.push(JSON.parse(match[1].trim())); } catch {}
+  }
+  const byId = new Map<string, any>();
+  const index = (node: any) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(index); return; }
+    if (typeof node["@id"] === "string") byId.set(node["@id"], { ...(byId.get(node["@id"]) || {}), ...node });
+    Object.values(node).forEach(index);
+  };
+  blocks.forEach(index);
+
+  const names: string[] = [];
+  const articleTypes = /^(NewsArticle|Article|BlogPosting|ReportageNewsArticle|AnalysisNewsArticle|OpinionNewsArticle|Report|ScholarlyArticle|SocialMediaPosting|TechArticle)$/;
+  const typesOf = (node: any) => [].concat(node?.["@type"] || []).map(String);
+  const addPeople = (value: any) => {
+    for (let person of [].concat(value || [])) {
+      if (typeof person === "string") { const name = cleanAuthor(person); if (name) names.push(name); continue; }
+      if (person && typeof person === "object" && person["@id"] && !person.name) person = byId.get(person["@id"]) || person;
+      if (!person || typeof person !== "object" || typesOf(person).includes("Organization")) continue;
+      const name = cleanAuthor(person.name || [person.givenName, person.familyName].filter(Boolean).join(" "));
+      if (name) names.push(name);
+    }
+  };
+  const visit = (node: any) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(visit); return; }
+    if (typesOf(node).some((type) => articleTypes.test(type))) addPeople(node.author || node.creator);
+    Object.entries(node).forEach(([key, value]) => { if (key !== "author" && key !== "creator") visit(value); });
+  };
+  blocks.forEach(visit);
+  if (names.length) return names;
+  // Some pages describe the article as a plain WebPage with an author.
+  for (const node of byId.values()) if (typesOf(node).includes("WebPage") && node.author) addPeople(node.author);
+  return names;
+}
+
+// 2. Author meta tags.
+function authorsFromMeta(html: string) {
+  const keys = ["author", "byl", "parsely-author", "sailthru.author", "article:author", "og:article:author", "dc.creator", "citation_author", "cxenseparse:author"];
+  const found: Record<string, string[]> = {};
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
+  const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}=["']([^"']*)["']`, "i"))?.[1];
+  for (const tag of tags) {
+    const key = (attr(tag, "name") || attr(tag, "property") || "").toLowerCase();
+    const content = attr(tag, "content");
+    if (!content) continue;
+    if (key === "parsely-page") {
+      try { const data = JSON.parse(decodeEntities(content)); const name = cleanAuthor(data.author); if (name) (found.author ||= []).push(name); } catch {}
+      continue;
+    }
+    if (!keys.includes(key)) continue;
+    const name = cleanAuthor(content);
+    if (name) (found[key] ||= []).push(...name.split(/\s*(?:,|\band\b|&)\s*/).map((part) => part.trim()).filter(Boolean));
+  }
+  for (const key of keys) if (found[key]?.length) return found[key];
+  // Yoast: <meta name="twitter:label1" content="Written by"><meta name="twitter:data1" content="Name">
+  for (let i = 1; i <= 4; i++) {
+    const label = tags.find((tag) => (attr(tag, "name") || "").toLowerCase() === `twitter:label${i}`);
+    if (label && /written by|author/i.test(attr(label, "content") || "")) {
+      const data = tags.find((tag) => (attr(tag, "name") || "").toLowerCase() === `twitter:data${i}`);
+      const name = cleanAuthor(data && attr(data, "content"));
+      if (name) return [name];
+    }
+  }
+  return [];
+}
+
+// 3. Data embedded for the page's own JavaScript (Next.js and similar):
+//    "authors":[{"name":"…"}] or "author":{"name":"…"}.
+function authorsFromScripts(html: string) {
+  for (const match of html.matchAll(/"(?:authors?|contributors?|byline)"\s*:\s*\[?\s*(\{[^{}]*?"(?:name|displayName|fullName|title)"\s*:\s*"([^"\\]{2,80})"[^{}]*\})/gi)) {
+    if (/Organization/i.test(match[1])) continue;
+    const name = cleanAuthor(match[2]);
+    if (name) return [name];
+  }
+  return [];
+}
+
+// 4. The visible byline: rel="author", itemprop="author", or a link to an
+//    author profile (/people/…, /authors/…, /users/…, /by/…).
+function authorsFromLinks(html: string) {
+  const body = html.replace(/<(script|style|nav|footer|header)\b[\s\S]*?<\/\1>/gi, " ");
+  const looksLikeName = (value: string) => /^[\p{Lu}][\p{L}'’.-]+(?:\s+[\p{L}'’.-]+){1,3}$/u.test(value);
+  const candidates = [
+    ...body.matchAll(/<[^>]+(?:rel=["'][^"']*\bauthor\b|itemprop=["']author["'])[^>]*>([\s\S]{0,300}?)<\/(?:a|span|div|p)>/gi),
+    ...body.matchAll(/<a\b[^>]*href=["'][^"']*\/(?:people|person|authors?|users|contributors?|writers?|by|profile|staff)\/[^"']+["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)
+  ];
+  for (const candidate of candidates) {
+    const name = cleanAuthor(htmlText(candidate[1]));
+    if (name && looksLikeName(name)) return [name];
+  }
+  return [];
+}
+
+const authorCache = new Map<string, Promise<string | undefined>>();
+
+function fetchArticleAuthor(url: string | undefined) {
+  if (!url) return Promise.resolve(undefined);
+  if (!authorCache.has(url)) {
+    authorCache.set(url, (async () => {
+      try {
+        const response = await fetch(url, {
+          headers: {
+            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+            accept: "text/html,application/xhtml+xml"
+          },
+          redirect: "follow",
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+        const html = (await response.text()).slice(0, 1_500_000);
+        for (const read of [authorsFromJsonLd, authorsFromMeta, authorsFromScripts, authorsFromLinks]) {
+          const names = read(html);
+          if (names.length) return joinAuthors(names);
+        }
+        return undefined;
+      } catch (error) {
+        console.warn(`Couldn't read the author for ${url}:`, (error as Error).message);
+        return undefined;
+      }
+    })());
+  }
+  return authorCache.get(url)!;
+}
+
+async function fetchDocTab(documentId: string, tabId: string | undefined, format: "txt" | "html") {
+  const tab = tabId ? `&tab=${encodeURIComponent(tabId)}` : "";
+  const response = await fetch(`https://docs.google.com/document/d/${documentId}/export?format=${format}${tab}`, {
+    headers: { accept: format === "html" ? "text/html, */*" : "text/plain, */*" }
+  });
+  if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+  return response.text();
+}
+
+async function loadReadingLog(world: (typeof worlds)[number]): Promise<ReadingLogData> {
+  const fallback = world.readingLog || { books: [], articles: [] };
+  const doc = world.readingLogDocument;
+  if ((world.special !== "reading-log" && world.special !== "articles") || !doc?.documentId) return fallback;
+
+  let books = fallback.books;
+  let articles = fallback.articles;
+
+  if (world.special === "reading-log") try {
+    const parsed = parseReadingLogDocument(await fetchDocTab(doc.documentId, doc.tabId, "txt"));
+    if (parsed.books.length > 0) books = parsed.books;
+    // An "Articles" heading inside the books tab still works.
+    if (!doc.articlesTabId && parsed.articles.length > 0) articles = parsed.articles;
+  } catch (error) {
+    console.error(`Unable to load the books for ${world.slug}:`, error);
+  }
+
+  if (doc.articlesTabId) {
+    try {
+      const parsed = parseArticlesDocument(await fetchDocTab(doc.documentId, doc.articlesTabId, "html"));
+      if (parsed.length > 0) {
+        // Keep authors and publications already saved for the same piece.
+        // Byline: written in the doc > read from the article page > saved copy.
+        const saved = new Map(fallback.articles.map((entry) => [entry.url || entry.title.toLowerCase(), entry]));
+        const authors = await Promise.all(parsed.map((entry) => (entry.byline ? undefined : fetchArticleAuthor(entry.url))));
+        articles = parsed.map((entry, index) => {
+          const known = saved.get(entry.url || "") || saved.get(entry.title.toLowerCase());
+          // Ignore an "author" that is just the publication's own name.
+          const fetched = authors[index] && authors[index]!.toLowerCase() !== (entry.source || "").toLowerCase() ? authors[index] : undefined;
+          return { ...entry, byline: entry.byline || fetched || known?.byline, source: entry.source || known?.source };
+        });
+      }
+    } catch (error) {
+      console.error(`Unable to load the articles for ${world.slug}:`, error);
+    }
+  }
+
+  return { books, articles };
+}
+
+// Each book gets a stable look from its title: same book, same spine, every build.
+// Covers are real-book colours; the shelf shows them in black and white and a
+// book's colour comes back when you reach for it (same rule as the homepage).
+const spineColours = [
+  ["#ece4d2", "#1d1b17"], ["#f3f1ec", "#111111"], ["#141414", "#f1efe9"], ["#6e1f22", "#f0e6dc"],
+  ["#c8642a", "#141414"], ["#59623a", "#eee8d5"], ["#1f2b4a", "#e8e6df"], ["#c99a2e", "#141414"],
+  ["#8f8d88", "#111111"], ["#a5452f", "#f6efe6"], ["#2f5d5c", "#ece9e0"], ["#d9b8b0", "#2a1a17"],
+  ["#a7865c", "#1a140d"], ["#2c2c2b", "#e8e6e0"], ["#dcdad3", "#1d1d1b"], ["#3d4a5c", "#f2efe8"]
+];
+const spineAccents = ["#c0302b", "#e3b93a", "#f3f1ec", "#141414", "#2f55a4", "#d8572a"];
+const spinePatterns = ["plain", "plain", "bands", "block", "stripe", "dots", "cloth", "frame", "label", "block"];
+const spineTypes = ["serif", "serif", "italic", "bold", "bold", "spaced", "condensed", "upright"];
+const spineMarks = ["letter", "dot", "square", "none", "letter", "rule"];
+// Rough lettering metrics per title style: base size (rem) and how much
+// spine length one character takes, in ems. Used to size each spine to its text.
+const spineType: Record<string, { size: number; per: number }> = {
+  serif: { size: 1, per: 0.47 },
+  italic: { size: 1, per: 0.44 },
+  bold: { size: 1.4, per: 0.6 },
+  spaced: { size: 0.68, per: 0.86 },
+  condensed: { size: 0.95, per: 0.52 },
+  upright: { size: 0.75, per: 1.38 },
+  thin: { size: 0.55, per: 0.7 }
+};
+
+function spineLook(title: string, byline: string | undefined, index: number) {
+  let hash = 2166136261;
+  for (const char of `${title}|${byline || ""}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  const next = () => {
+    hash = Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 0;
+    return hash;
+  };
+  const [bg, ink] = spineColours[(next() + index * 7) % spineColours.length];
+  const titleLength = title.trim().length;
+  const surname = byline ? byline.trim().split(/\s+/).slice(-1)[0] : "";
+
+  let type = spineTypes[next() % spineTypes.length];
+  if (type === "upright" && titleLength > 12) type = "spaced";
+  if (type === "bold" && titleLength > 10) type = "condensed";
+  if (type === "spaced" && titleLength > 26) type = "condensed";
+  let thin = next() % 6 === 0 && titleLength <= 18;
+  if (thin) type = "thin";
+
+  let pattern = spinePatterns[next() % spinePatterns.length];
+  if (pattern === "label" && titleLength > 16) pattern = "frame";
+  if (thin && (pattern === "block" || pattern === "label" || pattern === "frame")) pattern = "bands";
+
+  const accent = spineAccents[next() % spineAccents.length];
+  const mark = thin ? "none" : spineMarks[next() % spineMarks.length];
+  const authorTop = !thin && next() % 4 === 0;
+  const lean = index > 0 && next() % 11 === 0;
+  let height = 12.5 + (next() % 17) * 0.5;
+  let width = thin ? 1.5 + (next() % 3) * 0.2 : 2.3 + (next() % 10) * 0.25;
+
+  const metrics = spineType[type];
+  let size = metrics.size;
+  const titleRem = (s: number) => titleLength * metrics.per * s;
+
+  // Author: surname only; long names get smaller lettering.
+  const authorSize = surname.length > 11 ? 0.5 : surname.length > 8 ? 0.55 : 0.6;
+  const authorRem = thin || !surname ? 0 : surname.length * 0.76 * authorSize + 0.8;
+
+  const room = () => {
+    const fixed = 1.6 + (mark === "none" ? 0 : 1.3) + authorRem;
+    const head = pattern === "block" ? height * 0.15 + 0.4 : 0;
+    const usable = pattern === "label" ? height * 0.52 - 1 : height - fixed - head;
+    return Math.max(2, usable);
+  };
+
+  // 1. one line if it fits; 2. a taller spine; 3. two lines on a wider spine;
+  // 4. smaller lettering. Ellipsis only past all of that.
+  let lines = 1;
+  if (titleRem(size) > room()) height = Math.min(22, Math.max(height, height + (titleRem(size) - room())));
+  if (titleRem(size) > room() && !thin && type !== "upright") {
+    lines = 2;
+    width = Math.max(width, size * 2.4 + 0.9);
+  }
+  const perLine = () => titleRem(size) / lines;
+  if (perLine() > room()) size = Math.max(metrics.size * 0.72, size * (room() / perLine()));
+
+  return {
+    bg,
+    ink,
+    accent,
+    pattern,
+    type,
+    mark,
+    authorTop,
+    lean,
+    lines,
+    titleSize: Math.round(size * 100) / 100,
+    titleMax: Math.round(room() * 100) / 100,
+    authorSize,
+    height: Math.round(height * 10) / 10,
+    width: Math.round(width * 100) / 100
+  };
+}
+
+export function getStaticPaths() {
+  const visibleWorlds = worlds.filter((world) => !world.hidden && !world.comingSoon);
+
+  return visibleWorlds.flatMap((world) => [
+    { params: { slug: world.slug }, props: { world, preview: undefined } },
+    // The card-catalog layout isn't in use; it can still be seen at /pages/<slug>-catalog/.
+    ...(world.special === "reading-log" ? [{ params: { slug: `${world.slug}-catalog` }, props: { world, preview: "catalog" as const } }] : [])
+  ]);
+}
+
+// About page: where the "about me." artwork's ink begins, as a share of the image's
+// height, so the text beside it can start level with it (see src/styles/about.css).
+async function inkTopOf(file: string) {
+  try {
+    const { default: sharp } = await import("sharp");
+    const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let y = 0; y < info.height; y++) {
+      for (let x = 0; x < info.width; x++) if (data[(y * info.width + x) * 4 + 3] > 40) return y / info.height;
+    }
+  } catch (error) {
+    console.warn("Couldn't measure the about-me artwork:", (error as Error).message);
+  }
+  return 0.0644;
+}
+
+// Travel receipts. Every city gets its own receipt, and no two are filled in the
+// same way: the kind of receipt goes round in turn (so neighbours always differ),
+// and the prices, quantities, tax, tip, stamp and sign-off are drawn from the
+// city's name, so a city's receipt is the same on every build. The numbers are
+// made up, but they add up.
+function travelReceipt(city: string, spots: string[], index: number) {
+  let seed = 2166136261;
+  for (const char of city) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+  const roll = (n: number) => {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0;
+    return seed % n;
+  };
+  const pick = <T,>(list: T[]) => list[roll(list.length)];
+  const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+  const kind = (["till", "guest check", "on the house", "voucher"] as const)[index % 4];
+  const prices = [150, 250, 300, 375, 450, 500, 625, 800, 950, 1200, 1450, 1800, 2400];
+
+  let subtotal = 0;
+  const lines = spots.map(() => {
+    const qty = roll(6) === 0 ? 2 + roll(2) : 1;
+    // on an "on the house" receipt everything is struck out; elsewhere most lines are charged
+    const fate = kind === "on the house" ? 9 : roll(10);
+    if (fate < 7) {
+      const each = pick(prices);
+      subtotal += each * qty;
+      return { qty, value: money(each * qty), struck: "", note: qty > 1 ? `${qty} × ${money(each)}` : "" };
+    }
+    if (fate === 7) return { qty, value: "comped", struck: money(pick(prices)), note: "" };
+    if (fate === 8) return { qty, value: "gratis", struck: "", note: "" };
+    return { qty, value: "free", struck: money(pick(prices) * qty), note: "" };
+  });
+
+  const count = `${spots.length} ${spots.length === 1 ? "spot" : "spots"}`;
+  const sums: { label: string; value: string }[] = [];
+  let total = { label: "total", value: "worth the trip" };
+  let paid = "";
+  if (kind === "till") {
+    const rate = pick([5, 7.5, 8.25, 10]);
+    const tax = Math.round((subtotal * rate) / 100);
+    const due = subtotal + tax;
+    const tendered = Math.ceil(due / 500) * 500 + (roll(2) ? 500 : 0);
+    sums.push({ label: "subtotal", value: money(subtotal) }, { label: `curiosity tax ${rate}%`, value: money(tax) });
+    total = { label: "total", value: money(due) };
+    paid = `cash ${money(tendered)} · change ${money(tendered - due)}`;
+  } else if (kind === "guest check") {
+    const rate = pick([18, 20, 22, 25]);
+    const tip = Math.round((subtotal * rate) / 100);
+    sums.push({ label: "subtotal", value: money(subtotal) }, { label: `tip ${rate}% (well earned)`, value: money(tip) }, { label: "second helpings", value: "always" });
+    total = { label: "total", value: money(subtotal + tip) };
+    paid = `card ending ${1000 + roll(9000)} · approved`;
+  } else if (kind === "on the house") {
+    sums.push({ label: "subtotal", value: count }, { label: "wandering discount", value: "−100%" }, { label: "memories", value: "+ plenty" });
+  } else {
+    const off = pick([10, 15, 25, 50]);
+    const saved = Math.round((subtotal * off) / 100);
+    sums.push({ label: "subtotal", value: money(subtotal) }, { label: `wandering discount ${off}%`, value: `−${money(saved)}` }, { label: "balance", value: money(subtotal - saved) }, { label: "paid in", value: "footsteps" });
+    total = { label: "total due", value: "$0.00" };
+    paid = "settled in full";
+  }
+
+  return {
+    kind,
+    lines,
+    sums,
+    total,
+    paid,
+    cols: { "till": ["worth finding", "qty", "value"], "guest check": ["ordered", "×", "amount"], "on the house": ["worth finding", "qty", "value"], "voucher": ["redeemed", "qty", "worth"] }[kind],
+    detail: { "till": `till ${1 + roll(9)} · cashier ${pick(["m", "j", "the weather", "a", "r"])}`, "guest check": `table ${1 + roll(30)} · ${1 + roll(4)} ${pick(["guests", "covers"])}`, "on the house": "customer copy", "voucher": `voucher no. ${10000 + roll(89999)}` }[kind],
+    stamp: roll(3) === 0 ? pick(["paid", "copy", "thank you"]) : kind === "voucher" ? "redeemed" : "",
+    signoff: pick(["thank you, come again", "keep this receipt", "no refunds on memories", "please come back soon", "see you next time"])
+  };
+}
+
+const { world, preview } = Astro.props as { world: (typeof worlds)[number]; preview?: "catalog" };
+// Stylesheets for this page, in the order they must load: the shared tokens and
+// header first, then only the features this page shows. (Linking every feature's
+// styles on every page cost about 145 KB per page.)
+const featureSheets: Record<string, string[]> = {
+  "about-profile": [aboutCss],
+  "substack-feed": [wordsCss],
+  "reading-log": [stories_logCss, rolodexCss, ...(preview === "catalog" ? [card_catalogCss] : [])],
+  "articles": [stories_logCss, stonesCss],
+  "spotify-shelf": [musicCss],
+  "travel-scrapbook": [travelCss],
+  "paintings-papers": [art_wallCss, paintings_papersCss],
+  "art-wall": [art_wallCss],
+  "art-collage": [art_collageCss, flipbookCss],
+  "photo-film": [photos_filmCss],
+  "research-log": [research_logCss]
+};
+const pageSheets: string[] = [
+  tokensCss,
+  contactCss,
+  ...(featureSheets[world.special || ""] || []),
+  ...(world.slug === "contact" && showGuestbook ? [notesCss] : [])
+];
 const substackFeed = await loadSubstackPosts(world);
 const spotifyShelf = await loadSpotifyShelf(world);
-const spotifyAlbums = spotifyShelf.filter((item) => item.typeLabel === "album");
+const spotifyFeatured = spotifyShelf.find((item) => item.featured) || spotifyShelf[0];
+// Every record and mix has a card on its shelf. The one in the "on repeat" banner
+// has its card hidden; clicking another card swaps the two (public/scripts/music.js).
+const spotifyAlbums = spotifyShelf.filter((item) => item.typeLabel !== "playlist");
 const spotifyPlaylists = spotifyShelf.filter((item) => item.typeLabel === "playlist");
-const photoAlbums = world.photoAlbums || [];
-const readingLog = world.readingLog || { books: [], articles: [] };
-const cdCoverOverlayUrl = "/layers/cd-cover.png";
-const travelPassportImageUrl = "/layers/callmeifyougetlostid.png";
-const travelBinderImageUrl = "/layers/travel-stack/binder.png";
+// One reel per folder of photos in src/photos (the rules are in src/utils/photo-reels.ts).
+const photoAlbums = world.special === "photo-film" ? await loadPhotoReels() : [];
+// The about-me artwork is four 2880px PNG layers. They're shown at most 960px
+// wide (double that on sharp screens), so the page is given 1920px WebP copies,
+// made from the originals when the site builds.
+const aboutLayer = async (image: ImageMetadata) =>
+  world.special === "about-profile" ? await getImage({ src: image, width: 1920, format: "webp", quality: 80 }) : null;
+const [aboutBlackSolidWeb, aboutBirdHalftoneWeb, aboutBirdWeb, aboutWordmarkWeb] = await Promise.all(
+  [aboutBlackSolid, aboutBirdHalftone, aboutBird, aboutWordmark].map(aboutLayer)
+);
+const aboutInkTop = world.special === "about-profile" ? await inkTopOf("layers/about me bird/about-me_about-----------me..png") : 0;
+const readingLog = await loadReadingLog(world);
+
+// Articles page: each article gets a mineral (see src/utils/minerals.ts) and the
+// minerals turn slowly in a circle. Up to 12 sit on one ring; past that they
+// split over two rings (about three fifths outside), which turn opposite ways.
+// Each stone's small tilt and size come from the article's link, so they vary
+// from stone to stone but are the same on every build.
+const articleStones = world.special === "articles"
+  ? await mineralsFor(readingLog.articles.map((entry) => entry.url || entry.title))
+  : [];
+const stoneLook = (key: string) => {
+  let hash = 2166136261;
+  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  // the next number between 0 and 1
+  const next = () => {
+    hash ^= hash << 13; hash ^= hash >>> 17; hash ^= hash << 5; hash >>>= 0;
+    return (hash % 1000) * 0.001;
+  };
+  return {
+    turn: Math.round((next() * 2 - 1) * 10),           // degrees, −10 … 10
+    size: Math.round(82 + next() * 18)                 // % of its place on the ring, 82 … 100
+  };
+};
+const orbitItems = readingLog.articles.map((entry, index) => ({ entry, stone: articleStones[index], look: stoneLook(entry.url || entry.title) }));
+const outerCount = orbitItems.length <= 12 ? orbitItems.length : Math.ceil(orbitItems.length * 0.62);
+const orbitRings = [orbitItems.slice(0, outerCount), orbitItems.slice(outerCount)].filter((ring) => ring.length > 0);
+const catalogPreview = preview === "catalog";
+const defaultView = world.readingLogStyle === "rolodex" ? "rolodex" : "shelf";
+
+// The shelf: every book's spine, in list order, each with its own stable look.
+const shelfBooks = readingLog.books.map((entry, index) => ({ entry, look: spineLook(entry.title, entry.byline, index) }));
+
+// Card catalog: one card per book, filed by the author's surname (then title),
+// the way an author catalog is filed. Drawers hold a fixed number of cards and
+// are labelled with the first and last surname inside, like a real cabinet.
+const cardsPerDrawer = 4;
+const catalogCards = readingLog.books
+  .map((entry, index) => {
+    const names = (entry.byline || "").trim().split(/\s+/).filter(Boolean);
+    const surname = names.at(-1) || entry.title;
+    const given = names.slice(0, -1).join(" ");
+    return {
+      ...entry,
+      number: index + 1,                                  // order in the doc
+      surname,
+      filed: names.length ? `${surname}${given ? `, ${given}` : ""}` : "",            // "Ma, Ling"
+      heading: names.length ? `${surname}${given ? `, ${given}` : ""}.` : "",           // "Ma, Ling." as typed on a catalog card
+      call: surname.normalize("NFC").slice(0, 3).toUpperCase()
+    };
+  })
+  .sort((a, b) => a.surname.localeCompare(b.surname, "en", { sensitivity: "base" }) || a.title.localeCompare(b.title, "en", { sensitivity: "base" }));
+const catalogDrawers = Array.from({ length: Math.ceil(catalogCards.length / cardsPerDrawer) }, (_, i) => {
+  const cards = catalogCards.slice(i * cardsPerDrawer, (i + 1) * cardsPerDrawer);
+  const first = cards[0].surname;
+  const last = cards.at(-1)!.surname;
+  return { cards, label: first === last ? first : `${first} – ${last}` };
+});
+const initialOf = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase();
+
+// Rolodex: the same cards in the same filing order, on a wheel. A tabbed guide
+// card starts each letter, and blank cards between the typed ones fill the wheel
+// out (fewer blanks as the list grows).
+const rolodexFill = Math.max(1, Math.ceil(54 / Math.max(1, catalogCards.length)) - 1);
+type RolodexPlane = { kind: "guide" | "blank" | "card"; letter: string; tone: number; card?: (typeof catalogCards)[number] };
+const rolodexPlanes: RolodexPlane[] = catalogCards.flatMap((card, j) => {
+  const letter = initialOf(card.surname);
+  const startsLetter = j === 0 || initialOf(catalogCards[j - 1].surname) !== letter;
+  return [
+    ...(startsLetter ? [{ kind: "guide" as const, letter, tone: 0 }] : []),
+    ...Array.from({ length: rolodexFill }, (_, k) => ({ kind: "blank" as const, letter, tone: (j * 3 + k) % 4 })),
+    { kind: "card" as const, letter, tone: j % 4, card }
+  ];
+});
+// The stand's side frame: black with a brass edge and a silver hub plate.
+const rolodexFrame = `<svg viewBox="0 0 200 220" aria-hidden="true">
+  <path fill-rule="evenodd" d="M100 16 L188 204 L12 204 Z M100 104 L64 172 L136 172 Z" fill="#161616" stroke="#c9a24a" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="100" cy="62" r="27" fill="#b9bbbd" stroke="#6f7173" stroke-width="2"/>
+  <circle cx="100" cy="62" r="20" fill="#161616"/>
+  <circle cx="100" cy="62" r="6" fill="#d7b65a" stroke="#7d6220" stroke-width="1.5"/>
+  <circle cx="40" cy="190" r="6" fill="#d7b65a" stroke="#7d6220" stroke-width="1.5"/>
+  <circle cx="160" cy="190" r="6" fill="#d7b65a" stroke="#7d6220" stroke-width="1.5"/>
+</svg>`;
+// The letter index: each letter with the authors filed under it (once each, in filing order).
+const rolodexLetters = [...new Set(catalogCards.map((card) => initialOf(card.surname)))].map((letter) => ({
+  letter,
+  authors: [...new Set(catalogCards.filter((card) => initialOf(card.surname) === letter).map((card) => card.byline || card.title))]
+}));
+// Paintings and papers: read from the Google Doc tab; the saved paintings are the fallback.
+let curios: Curio[] = [];
+if (world.special === "paintings-papers") {
+  const fallback: Curio[] = (world.artworks || []).map((art) => ({
+    kind: "painting",
+    title: art.title,
+    by: art.artist,
+    year: art.year,
+    where: art.museum,
+    note: art.note,
+    width: art.width * 4,
+    height: art.height * 4,
+    image: /^https?:/.test(art.file) ? art.file : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(art.file)}?width=900`,
+    imageLarge: /^https?:/.test(art.file) ? art.file : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(art.file)}?width=1600`
+  }));
+  const doc = world.paintingsPapersDocument;
+  try {
+    curios = doc ? await loadPaintingsAndPapers(doc.documentId, doc.tabId, doc.papersTabId, world.paperDetails) : [];
+  } catch (error) {
+    console.error(`Unable to load paintings and papers for ${world.slug}:`, error);
+  }
+  if (curios.length === 0) curios = fallback;
+}
+if (world.special === "paintings-papers" && !curios.some((item) => item.kind === "paper")) {
+  curios = [...curios, ...(world.examplePapers || []).map((paper) => ({ kind: "paper" as const, ...paper }))];
+}
+if (world.special === "paintings-papers") {
+  curios = curios.map((item) => ({ ...item, title: sentenceCase(item.title, world.keepCapitalised) }));
+}
+const paintings = curios.filter((item) => item.kind === "painting");
+const papers = curios.filter((item) => item.kind === "paper");
+// One wall: paintings and papers take turns so neither bunches up.
+const collection: Curio[] = [];
+for (let i = 0; i < Math.max(paintings.length, papers.length); i++) {
+  if (paintings[i]) collection.push(paintings[i]);
+  if (papers[i]) collection.push(papers[i]);
+}
+const curatedWritingPieces: FeedPost[] = (world.writingPieces || []).map((piece) => {
+  const published = new Date(`${piece.publishedAt}T12:00:00`);
+
+  return {
+    title: piece.title,
+    link: piece.url,
+    excerpt: "",
+    source: piece.source,
+    publishedAt: dateFormatter.format(published),
+    publishedYear: String(published.getFullYear()),
+    publishedMonthDay: monthDayFormatter.format(published)
+  };
+});
+const writingPosts = [...curatedWritingPieces, ...substackFeed.posts].sort((first, second) => {
+  const firstDate = first.publishedAt ? new Date(first.publishedAt).valueOf() : 0;
+  const secondDate = second.publishedAt ? new Date(second.publishedAt).valueOf() : 0;
+  return secondDate - firstDate;
+});
+const cdCoverOverlayUrl = "/layers/cd-cover.webp";
 const travelNotes = await loadTravelNotes(world);
-const travelNotePalettes = [
-  { paper: "#fffdf2", edge: "#eadbb1", ink: "#1f2d4a" },
-  { paper: "#eef6ff", edge: "#bfd5ef", ink: "#173455" },
-  { paper: "#fff1f4", edge: "#f0c3cf", ink: "#4b1f33" },
-  { paper: "#f3efe5", edge: "#d7cab0", ink: "#3d3224" }
-];
-const travelNoteScatter = [
-  { x: 212, y: 20, rotation: 3.4, pinX: 86 },
-  { x: -96, y: 170, rotation: -3.2, pinX: 54 },
-  { x: 74, y: 214, rotation: 1.2, pinX: 78 },
-  { x: 118, y: 74, rotation: 5.4, pinX: 74 }
-];
-const travelStackAssets = [
-  { src: "/layers/travel-stack/50cent.png", alt: "", className: "travel-stack-piece--50cent" },
-  { src: "/layers/travel-stack/ticket.png", alt: "", className: "travel-stack-piece--ticket" },
-  { src: "/layers/travel-stack/receipt.jpg", alt: "", className: "travel-stack-piece--receipt" },
-  { src: "/layers/travel-stack/guestcheck.png", alt: "", className: "travel-stack-piece--guestcheck" },
-  { src: "/layers/travel-stack/guestbook.jpg", alt: "", className: "travel-stack-piece--guestbook" },
-  { src: "/layers/travel-stack/latvia.jpg", alt: "", className: "travel-stack-piece--latvia" },
-  { src: "/layers/travel-stack/macau.png", alt: "", className: "travel-stack-piece--macau" },
-  { src: "/layers/travel-stack/postcard.jpg", alt: "", className: "travel-stack-piece--postcard" },
-  { src: "/layers/travel-stack/rollingtix.png", alt: "", className: "travel-stack-piece--rollingtix" },
-  { src: "/layers/travel-stack/bangkok.png", alt: "", className: "travel-stack-piece--bangkok" },
-  { src: "/layers/travel-stack/newspaper.png", alt: "", className: "travel-stack-piece--newspaper" },
-  { src: "/layers/travel-stack/casette.png", alt: "", className: "travel-stack-piece--casette" },
-  { src: "/layers/travel-stack/cherrypie.png", alt: "", className: "travel-stack-piece--cherrypie" },
-  { src: "/layers/travel-stack/stamps.png", alt: "", className: "travel-stack-piece--stamps" },
-  { src: "/layers/travel-stack/swan.png", alt: "", className: "travel-stack-piece--swan" },
-  { src: "/layers/travel-stack/tick.png", alt: "", className: "travel-stack-piece--tick" },
-  { src: "/layers/travel-stack/twelfthnight.png", alt: "", className: "travel-stack-piece--twelfthnight" },
-  { src: "/layers/travel-stack/junk.png", alt: "", className: "travel-stack-piece--junk" }
-];
+// Airport-style codes for the city index; anything not listed uses its first three letters.
+const travelCodes: Record<string, string> = {
+  boston: "BOS", delhi: "DEL", "new delhi": "DEL", "new york": "NYC", "new york city": "NYC", chicago: "CHI",
+  london: "LON", paris: "PAR", tokyo: "TYO", mumbai: "BOM", bombay: "BOM", bangalore: "BLR", bengaluru: "BLR",
+  "san francisco": "SFO", "los angeles": "LAX", durham: "RDU", washington: "WAS", "washington, d.c.": "WAS",
+  kolkata: "CCU", chennai: "MAA", hyderabad: "HYD", rome: "ROM", berlin: "BER", amsterdam: "AMS", lisbon: "LIS",
+  barcelona: "BCN", madrid: "MAD", singapore: "SIN", "hong kong": "HKG", bangkok: "BKK", seoul: "SEL", space: "∞"
+};
+const travelCode = (city: string) =>
+  travelCodes[city.toLowerCase()] || city.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "—";
+const travelSlug = (city: string, index: number) => `city-${city.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || index}`;
 const postsByYear = Array.from(
-  substackFeed.posts.reduce((map, post) => {
+  writingPosts.reduce((map, post) => {
     const year = post.publishedYear || "Recent";
     const current = map.get(year) || [];
     current.push(post);
@@ -362,71 +1257,108 @@ const postsByYear = Array.from(
   }, new Map<string, FeedPost[]>())
 ).sort((a, b) => Number(b[0]) - Number(a[0]));
 ---
-<BaseLayout title={`${world.slug}. shambhavi sinha.`} bodyClass="page-body">
-  <main class={`page-shell ${world.slug === "contact" ? "contact-page" : ""} ${world.slug === "photos" ? "photos-film-page" : ""} ${world.slug === "about" ? "about-page" : ""}`}>
+<BaseLayout title={`${world.slug.replace(/-/g, " ")}. shambhavi sinha.`} bodyClass="page-body">
+  <Fragment slot="head">{pageSheets.map((href) => <link rel="stylesheet" href={href} />)}</Fragment>
+  <main class={`page-shell ${world.slug === "contact" ? "contact-page" : ""} ${world.slug === "photos" ? "photos-film-page" : ""} ${world.special === "about-profile" ? "about-page" : ""} ${world.slug !== "contact" && world.special !== "about-profile" ? "standard-page-shell" : ""}`}>
     {
       world.slug === "contact" ? (
         <section class="contact-sheet" aria-labelledby="contact-title">
-          <nav class="contact-nav" aria-label="Contact page navigation">
-            <a class="contact-wordmark" href="/" aria-label="Shambhavi Sinha — homepage">
-              Shambhavi Sinha.
-            </a>
-            <div class="contact-nav-links">
-              <a href="/">Home</a>
-              <a href="/worlds">All worlds</a>
-            </div>
-          </nav>
+          <SiteHeader />
 
           <div class="contact-layout">
             <div class="contact-invitation">
               <h1 id="contact-title" class="contact-title">
                 <span class="contact-visually-hidden">Want to start a new project?</span>
                 <img
-                  src="/layers/tell-me-something.png"
+                  src="/layers/tell-me-something.webp"
                   width="864"
                   height="366"
                   alt=""
                   aria-hidden="true"
                 />
               </h1>
-              <p>Or just say hello.</p>
             </div>
 
             <div class="contact-details">
               <div class="contact-primary">
                 <p class="contact-label">Write to me</p>
-                <a class="contact-email" href="mailto:shambhavisinha@sh.com">
-                  shambhavisinha@sh.com
+                <a class="contact-email" href="mailto:shambhavi.sinha@duke.edu">
+                  shambhavi.sinha@duke.edu
                 </a>
               </div>
 
               <div class="contact-elsewhere">
                 <p class="contact-label">Elsewhere</p>
                 <div class="contact-links">
+                  <a href="https://www.linkedin.com/in/shambhavixsinha/" rel="me noopener" target="_blank">LinkedIn <span aria-hidden="true">↗</span></a>
+                  <a href="https://shambhavisinha.substack.com/" rel="me noopener" target="_blank">Substack <span aria-hidden="true">↗</span></a>
                   <a href="https://github.com/shambhavisinha" rel="me">GitHub <span aria-hidden="true">↗</span></a>
                   <a href="/worlds">Explore the site <span aria-hidden="true">→</span></a>
                 </div>
               </div>
 
-              <div class="contact-availability">
-                <p class="contact-label">Currently</p>
-                <p>Open to thoughtful conversations, collaborations, and new projects.</p>
-              </div>
             </div>
           </div>
 
-          <footer class="contact-footer">
-            <a href={`/pages/${nextWorld.slug}`}>Next: {nextWorld.title}</a>
-            <span>© {new Date().getFullYear()} Shambhavi Sinha</span>
-          </footer>
+          {showGuestbook && (
+          <section class="notes" aria-labelledby="notes-title" data-notes data-endpoint={notesEndpoint}>
+            <header class="notes-head">
+              <p class="notes-label">guestbook</p>
+              <h2 id="notes-title">Leave a little note.</h2>
+            </header>
+
+            <div class="note-postcard-wrap">
+              <form class="note-postcard" data-note-form novalidate>
+                <div class="note-postcard-message">
+                  <label class="note-visually-hidden" for="note-message">Your message</label>
+                  <textarea id="note-message" name="message" maxlength="280" rows="6" required placeholder="dear shambhavi,"></textarea>
+                  <p class="note-count" aria-hidden="true"><span data-note-count>0</span> / 280</p>
+                </div>
+
+                <div class="note-postcard-address">
+                  <span class="note-stamp" aria-hidden="true"><img src="/layers/dove.webp" alt="" width="160" height="160" /></span>
+                  <img class="note-postmark" src="/art/postmark-notes.svg" alt="" aria-hidden="true" />
+                  <label class="note-line"><span>name</span><input name="name" maxlength="40" required autocomplete="name" /></label>
+                  <label class="note-line"><span>from</span><input name="from" maxlength="40" placeholder="a city, or the internet" /></label>
+                  <label class="note-line"><span>website</span><input name="website" type="text" inputmode="url" maxlength="120" placeholder="optional" autocomplete="url" /></label>
+                  <label class="note-honeypot" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off" /></label>
+                </div>
+
+                <div class="note-postcard-foot">
+                  <p class="note-status" data-note-status aria-live="polite"></p>
+                  <button type="submit" class="note-send" data-note-send>send postcard <span aria-hidden="true">→</span></button>
+                </div>
+              </form>
+
+              <div class="note-sent" data-note-sent hidden tabindex="-1">
+                <p class="note-sent-title">sent! thank you<span data-note-sent-name></span>.</p>
+                <p>Your note is on its way. It'll show up below once I've read it.</p>
+                <button type="button" class="note-again" data-note-again>write another</button>
+              </div>
+            </div>
+
+            <div class="notes-wall">
+              <div class="notes-wall-head">
+                <h3>notes that made it here</h3>
+                <p data-notes-total></p>
+              </div>
+              <ol class="notes-grid" data-notes-grid></ol>
+              <p class="notes-empty" data-notes-empty hidden>No notes yet. Yours could be the first.</p>
+              <button type="button" class="notes-more" data-notes-more hidden>show more</button>
+            </div>
+          </section>
+          )}
+
+          <SiteFooter />
         </section>
       ) : (
         <Fragment>
       {
-        world.special !== "reading-log" && world.special !== "about-profile" && (
-      <header class={`page-header ${world.slug === "contact" ? "page-header--contact-hero" : ""}`}>
-        <a class="back-link" href="/">Back to homepage</a>
-        {world.slug !== "photos" && <p class="page-kicker">{world.kicker}</p>}
+        world.special !== "about-profile" && <SiteHeader />
+      }
+      {
+        world.special !== "about-profile" && world.special !== "chance-postcards" && world.special !== "articles" && (
+      <header class={`page-header ${world.slug === "contact" ? "page-header--contact-hero" : ""} ${world.special === "research-log" ? "page-header--research" : ""}`}>
         {
           world.slug === "contact" ? (
             <h1 class="page-title page-title--contact" aria-label={world.heroTitle}>
@@ -442,71 +1374,113 @@ const postsByYear = Array.from(
               </svg>
             </h1>
           ) : (
-            <h1 class="page-title">{world.heroTitle}</h1>
+            (() => {
+              // a bracketed part at the end of the headline is an aside, set smaller
+              const [, main, aside] = world.heroTitle.match(/^(.*?)\s*(\([^()]*\))\s*$/) || [null, world.heroTitle, ""];
+              return (
+                <h1 class={`page-title${world.oneLineTitle ? " page-title--one-line" : ""}`}>
+                  {main}{aside && <Fragment>{" "}<span class="page-title-aside">{aside}</span></Fragment>}
+                </h1>
+              );
+            })()
           )
         }
         <p class={`page-lede ${world.slug === "contact" ? "page-lede--contact" : ""}`}>{world.lede}</p>
-        {
-          world.special !== "substack-feed" && (
-            <div class="page-meta">
-              {world.meta.map((item: string) => <span>{item}</span>)}
-            </div>
-          )
-        }
       </header>
         )
       }
 
       {
         world.special === "about-profile" && (
-          <section class="about-profile" aria-labelledby="about-profile-title">
+          <section class="about-profile" aria-labelledby="about-profile-title" style={`--about-art-ratio:${(aboutWordmark.width / aboutWordmark.height).toFixed(4)};--about-art-ink:${aboutInkTop.toFixed(4)};`}>
             <header class="about-stage" data-about-parallax>
               <h1 id="about-profile-title" class="about-profile-sr-only">{world.heroTitle}</h1>
               <div class="about-stage-art" aria-hidden="true">
-                <img class="about-stage-background" src={aboutHalftone.src} width={aboutHalftone.width} height={aboutHalftone.height} alt="" fetchpriority="high" />
-                <img class="about-stage-black-solid" src={aboutBlackSolid.src} width={aboutBlackSolid.width} height={aboutBlackSolid.height} alt="" />
-                <img class="about-stage-bird-halftone" src={aboutBirdHalftone.src} width={aboutBirdHalftone.width} height={aboutBirdHalftone.height} alt="" />
-                <img class="about-stage-bird" src={aboutBird.src} width={aboutBird.width} height={aboutBird.height} alt="" />
-                <img class="about-stage-wordmark" src={aboutWordmark.src} width={aboutWordmark.width} height={aboutWordmark.height} alt="" />
+                <img class="about-stage-black-solid" src={aboutBlackSolidWeb!.src} width={aboutBlackSolidWeb!.attributes.width} height={aboutBlackSolidWeb!.attributes.height} alt="" />
+                <img class="about-stage-bird-halftone" src={aboutBirdHalftoneWeb!.src} width={aboutBirdHalftoneWeb!.attributes.width} height={aboutBirdHalftoneWeb!.attributes.height} alt="" />
+                <img class="about-stage-bird" src={aboutBirdWeb!.src} width={aboutBirdWeb!.attributes.width} height={aboutBirdWeb!.attributes.height} alt="" />
+                <img class="about-stage-wordmark" src={aboutWordmarkWeb!.src} width={aboutWordmarkWeb!.attributes.width} height={aboutWordmarkWeb!.attributes.height} alt="" />
               </div>
 
-              <nav class="about-stage-nav" aria-label="About page navigation">
-                <a href="/">Shambhavi Sinha.</a>
-                <a href="/worlds">All worlds →</a>
-              </nav>
+              <SiteHeader />
 
-              <a class="about-stage-scroll" href="#about-information">Scroll for the rest <span aria-hidden="true">↓</span></a>
             </header>
 
-            <section id="about-information" class="about-profile-information" aria-label="About this site">
-              <header class="about-profile-intro">
-                <p class="about-profile-eyebrow">Personal index · ongoing</p>
-                <p class="about-profile-lede">{world.lede}</p>
-                <span aria-hidden="true"></span>
+            <section id="about-information" class="about-profile-information about-me" aria-labelledby="about-greeting">
+              <header class="about-me-intro">
+                <h2 id="about-greeting" class="about-me-greeting">{world.about?.greeting || "hello."}</h2>
+                {(world.about?.paragraphs || [world.lede]).map((paragraph) => <p>{paragraph}</p>)}
               </header>
 
-              <div class="about-profile-ledger">
               {
-                world.introPanels.map((panel, index) => (
-                  <article class="about-profile-entry">
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <div>
-                      <p>{panel.label}</p>
-                      {panel.title && <h2>{panel.title}</h2>}
-                      {panel.text && <p>{panel.text}</p>}
-                    </div>
-                  </article>
+                (world.about?.lists || []).filter((list) => list.items.length > 0).map((list, listIndex) => (
+                  <section class="about-me-block" aria-labelledby={`about-list-${listIndex}`}>
+                    <h3 id={`about-list-${listIndex}`} class="about-me-label">{list.label}</h3>
+                    <ul class="about-me-currently">
+                      {list.items.map((item) => (
+                        <li>
+                          <span>{item.what}</span>
+                          {item.where && (item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.where} ↗</a> : <em>{item.where}</em>)}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))
               }
-              </div>
 
-              <footer class="about-profile-close">
-                <p>That is the short version.<br /><span>— Shambhavi</span></p>
-                {world.sidePanels[0]?.text && <span>{world.sidePanels[0].text}</span>}
-                <a href="/">Back to the beginning →</a>
-              </footer>
+              {
+                world.about?.more && (
+                  <p class="about-me-more">
+                    <a href={world.about.more.url} target="_blank" rel="noreferrer">{world.about.more.label} <span aria-hidden="true">↗</span></a>
+                  </p>
+                )
+              }
+
+              {
+                world.about?.currently && world.about.currently.length > 0 && (
+                  <section class="about-me-block" aria-labelledby="about-currently">
+                    <h3 id="about-currently" class="about-me-label">currently</h3>
+                    <ul class="about-me-currently">
+                      {world.about.currently.map((item) => (
+                        <li>
+                          <span>{item.what}</span>
+                          {item.where && (item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.where} ↗</a> : <em>{item.where}</em>)}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )
+              }
+
+              {
+                world.about?.projects && world.about.projects.length > 0 && (
+                  <section class="about-me-block" aria-labelledby="about-projects">
+                    <h3 id="about-projects" class="about-me-label">past projects</h3>
+                    <ol class="about-me-projects">
+                      {world.about.projects.map((project) => {
+                        const Tag = project.url ? "a" : "div";
+                        return (
+                          <li>
+                            <Tag class="about-me-project" {...(project.url ? { href: project.url, target: "_blank", rel: "noreferrer" } : {})}>
+                              <span class="about-me-project-year">{project.year}</span>
+                              <span class="about-me-project-body">
+                                <strong>{project.title}{project.url && <span aria-hidden="true"> ↗</span>}</strong>
+                                {project.text && <small>{project.text}</small>}
+                              </span>
+                            </Tag>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </section>
+                )
+              }
+
+              <p class="about-me-signoff">{world.about?.signoff || "That is the short version."}<span>— Shambhavi</span></p>
+              <p class="about-me-credits"><a href="/pages/inspiration/">where this site's ideas come from <span aria-hidden="true">→</span></a></p>
             </section>
           </section>
+          <SiteFooter className="about-page-footer" />
         )
       }
 
@@ -527,8 +1501,6 @@ const postsByYear = Array.from(
                 stage.style.setProperty("--about-solid-y", "0px");
                 stage.style.setProperty("--about-wordmark-x", "0px");
                 stage.style.setProperty("--about-wordmark-y", "0px");
-                stage.style.setProperty("--about-background-x", "0px");
-                stage.style.setProperty("--about-background-y", "0px");
               };
 
               stage.addEventListener("pointermove", (event) => {
@@ -546,8 +1518,6 @@ const postsByYear = Array.from(
                 stage.style.setProperty("--about-solid-y", `${(birdY * -0.35).toFixed(2)}px`);
                 stage.style.setProperty("--about-wordmark-x", `${(birdX * 0.35).toFixed(2)}px`);
                 stage.style.setProperty("--about-wordmark-y", `${(birdY * 0.3).toFixed(2)}px`);
-                stage.style.setProperty("--about-background-x", `${(birdX * 0.25).toFixed(2)}px`);
-                stage.style.setProperty("--about-background-y", `${(birdY * 0.25).toFixed(2)}px`);
               });
 
               stage.addEventListener("pointerleave", resetParallax);
@@ -558,100 +1528,1031 @@ const postsByYear = Array.from(
       }
 
       {
-        world.special === "reading-log" && (
-          <section class="stories-log" aria-labelledby="stories-log-title">
-            <header class="stories-log-masthead">
-              <a class="back-link" href="/">Back to homepage</a>
-              <p class="stories-log-kicker">Personal library · ongoing</p>
-              <h1 id="stories-log-title">Reading log</h1>
-              <p class="stories-log-intro">Books, articles, and notes I want to keep nearby.</p>
-            </header>
+        (world.special === "reading-log" || world.special === "articles") && (
+          <section class="reading-room" aria-label={world.special === "articles" ? "Articles" : "Reading log"}>
+            {world.special === "reading-log" && catalogPreview && (
+              <section class="cc" aria-labelledby="reading-books-title" data-cc>
+                <h2 id="reading-books-title" class="reading-label">books</h2>
+                {catalogDrawers.length > 0 ? (
+                  <div class="cc-room">
+                    <div class="cc-cabinet">
+                      <ol class="cc-drawers" style={`--cols:${catalogDrawers.length <= 6 ? 2 : catalogDrawers.length <= 12 ? 3 : 4};`}>
+                        {catalogDrawers.map((drawer, i) => (
+                          <li>
+                            <button
+                              type="button"
+                              class="cc-front"
+                              aria-expanded={i === 0 ? "true" : "false"}
+                              aria-controls={`cc-tray-${i}`}
+                              data-cc-drawer={i}
+                            >
+                              <span class="cc-holder"><span class="cc-label">{drawer.label}</span></span>
+                              <span class="cc-pull" aria-hidden="true"></span>
+                              <span class="cc-rod" aria-hidden="true"></span>
+                              <span class="visually-hidden">{`, ${drawer.cards.length} cards`}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                      <span class="cc-plinth" aria-hidden="true"></span>
+                    </div>
 
-            <div class="stories-log-ledger" aria-label="Reading log index">
-              <section class="stories-log-section" aria-labelledby="stories-books-title">
-                <header>
-                  <p id="stories-books-title">Books</p>
-                  <span>{readingLog.books.length}</span>
-                </header>
-                {
-                  readingLog.books.length > 0 ? (
-                    <ol class="stories-log-list">
-                      {readingLog.books.map((entry) => (
+                    <div class="cc-trays">
+                      {catalogDrawers.map((drawer, i) => (
+                        <div class="cc-tray" id={`cc-tray-${i}`} data-cc-tray={i} hidden={i !== 0}>
+                          <ol class="cc-file" aria-label={`Cards filed under ${drawer.label}`}>
+                            {drawer.cards.map((card, j) => {
+                              const initial = initialOf(card.surname);
+                              const guide = j === 0 || initialOf(drawer.cards[j - 1].surname) !== initial;
+                              const Tag = card.url ? "a" : "div";
+                              return (
+                                <>
+                                  {guide && (
+                                    <li class="cc-guide" style={`--tab:${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(initial) % 3};`} aria-hidden="true">
+                                      <span class="cc-guide-tab">{initial}</span>
+                                    </li>
+                                  )}
+                                  <li class="cc-slot">
+                                    <Tag
+                                      class="cc-card"
+                                      tabindex="0"
+                                      {...(card.url ? { href: card.url, target: "_blank", rel: "noreferrer" } : {})}
+                                      aria-label={`${card.title}${card.byline ? ` by ${card.byline}` : ""}`}
+                                    >
+                                      <span class="cc-call">{card.call}</span>
+                                      <span class="cc-no">№ {String(card.number).padStart(2, "0")}</span>
+                                      <span class="cc-heading">{card.heading}</span>
+                                      <span class="cc-title">{card.title}{card.byline ? ` / ${card.byline}.` : "."}</span>
+                                      <span class="cc-stamp" aria-hidden="true">read</span>
+                                      <span class="cc-hole" aria-hidden="true"></span>
+                                    </Tag>
+                                  </li>
+                                </>
+                              );
+                            })}
+                          </ol>
+                          <span class="cc-tray-front" aria-hidden="true">
+                            <span class="cc-holder"><span class="cc-label">{drawer.label}</span></span>
+                            <span class="cc-pull"></span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p class="reading-empty">No cards in the catalog yet.</p>
+                )}
+                <script is:inline>
+                  (() => {
+                    const root = document.querySelector("[data-cc]");
+                    if (!root) return;
+                    const fronts = [...root.querySelectorAll("[data-cc-drawer]")];
+                    const trays = [...root.querySelectorAll("[data-cc-tray]")];
+                    const open = (index, scroll) => {
+                      fronts.forEach((front, i) => front.setAttribute("aria-expanded", String(i === index)));
+                      trays.forEach((tray, i) => { tray.hidden = i !== index; });
+                      root.querySelectorAll(".cc-card.is-out").forEach((card) => card.classList.remove("is-out"));
+                      if (scroll && window.matchMedia("(max-width: 56rem)").matches) {
+                        trays[index].scrollIntoView({ behavior: "smooth", block: "nearest" });
+                      }
+                    };
+                    fronts.forEach((front, i) => front.addEventListener("click", () => open(i, true)));
+
+                    // Pull a card up out of the file to read it; click again (or Esc) to put it back.
+                    root.addEventListener("click", (event) => {
+                      const card = event.target.closest(".cc-card");
+                      if (!card || card.tagName === "A") return;
+                      const out = card.classList.contains("is-out");
+                      root.querySelectorAll(".cc-card.is-out").forEach((c) => c.classList.remove("is-out"));
+                      if (!out) card.classList.add("is-out");
+                    });
+                    document.addEventListener("click", (event) => {
+                      if (!event.target.closest?.(".cc-card")) root.querySelectorAll(".cc-card.is-out").forEach((c) => c.classList.remove("is-out"));
+                    });
+                    root.addEventListener("keydown", (event) => {
+                      const card = event.target.closest?.(".cc-card");
+                      if (event.key === "Escape") root.querySelectorAll(".cc-card.is-out").forEach((c) => c.classList.remove("is-out"));
+                      if (card && card.tagName !== "A" && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); card.click(); }
+                    });
+                  })();
+                </script>
+              </section>
+            )}
+
+            {world.special === "reading-log" && !catalogPreview && (
+            <section class="reading-books" aria-labelledby="reading-books-title" data-reading-views data-default-view={defaultView}>
+              <div class="reading-books-head">
+                <h2 id="reading-books-title" class="reading-label">books</h2>
+                {shelfBooks.length > 0 && (
+                  <div class="reading-switch" role="group" aria-label="How the books are shown">
+                    <button type="button" data-view="shelf" aria-pressed={defaultView === "shelf" ? "true" : "false"}>shelf</button>
+                    <button type="button" data-view="rolodex" aria-pressed={defaultView === "rolodex" ? "true" : "false"}>rolodex</button>
+                  </div>
+                )}
+              </div>
+
+              <div class="rx" data-rx data-view-panel="rolodex" hidden={defaultView !== "rolodex"}>
+                {catalogCards.length > 0 ? (
+                  <div class="rx-stage">
+                    <div class="rx-desk">
+                    <div class="rx-scene" data-rx-scene aria-hidden="true">
+                      <div class="rx-wheel">
+                        <span class="rx-ground"></span>
+                        <span class="rx-bar rx-bar--back"></span>
+                        <span class="rx-frame rx-frame--far" set:html={rolodexFrame}></span>
+                        <span class="rx-hub"></span>
+                        <div class="rx-cards">
+                          {rolodexPlanes.map((plane) => (
+                            <div
+                              class={`rx-card rx-card--${plane.kind} rx-tone-${plane.tone}`}
+                              {...(plane.kind === "card" ? { "data-rx-stop": "", "data-rx-letter": plane.letter, "data-rx-text": `${plane.card!.title}${plane.card!.byline ? ` by ${plane.card!.byline}` : ""}` } : {})}
+                              style={plane.kind === "guide" ? `--pos:${("ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(plane.letter) / 25) * 80};` : undefined}
+                            >
+                              <div class="rx-face">
+                                {plane.kind === "guide" && <span class="rx-tab">{plane.letter}</span>}
+                                {plane.kind === "card" && (
+                                  <>
+                                    <span class="rx-author">{plane.card!.filed || plane.card!.title}</span>
+                                    <span class="rx-no">№ {String(plane.card!.number).padStart(2, "0")}</span>
+                                    {plane.card!.filed && (
+                                      plane.card!.url
+                                        ? <a class="rx-title" href={plane.card!.url} target="_blank" rel="noreferrer" tabindex="-1">{plane.card!.title}</a>
+                                        : <span class="rx-title">{plane.card!.title}</span>
+                                    )}
+                                    {plane.card!.note && <span class="rx-note" data-rx-note>{plane.card!.note}</span>}
+                                  </>
+                                )}
+                                <span class="rx-slots"></span>
+                              </div>
+                              <div class="rx-back">
+                                {plane.kind === "guide" && <span class="rx-tab">{plane.letter}</span>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <span class="rx-glass" data-rx-glass>
+                          {Array.from({ length: 14 }, (_, k) => <i style={`--t:${17 + k * 10}deg;`}></i>)}
+                          <b class="rx-pane rx-pane--near"></b>
+                          <b class="rx-pane rx-pane--far"></b>
+                        </span>
+                        <span class="rx-frame rx-frame--near" set:html={rolodexFrame}></span>
+                        <span class="rx-knob" data-rx-knob>
+                          {Array.from({ length: 9 }, (_, k) => <i style={`--k:${k};`}></i>)}
+                        </span>
+                        <span class="rx-bar rx-bar--front"></span>
+                      </div>
+                    </div>
+
+                    <ol class="rx-letters" aria-label="Jump to a letter" style={`--n:${rolodexLetters.length};`} data-rx-index>
+                      {rolodexLetters.map(({ letter, authors }) => (
                         <li>
-                          {entry.url ? (
-                            <a href={entry.url} class="stories-log-entry" target="_blank" rel="noreferrer">
-                              <strong>{entry.title}</strong>
-                              {entry.byline && <span>By {entry.byline}</span>}
-                              {entry.note && <p>{entry.note}</p>}
-                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
-                            </a>
-                          ) : (
-                            <article class="stories-log-entry">
-                              <strong>{entry.title}</strong>
-                              {entry.byline && <span>By {entry.byline}</span>}
-                              {entry.note && <p>{entry.note}</p>}
-                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
-                            </article>
-                          )}
+                          <button type="button" data-rx-jump={letter} data-authors={authors.join("\n")} aria-label={`${letter}: ${authors.join(", ")}`}>
+                            <span aria-hidden="true">{letter}</span>
+                          </button>
                         </li>
                       ))}
                     </ol>
-                  ) : (
-                    <p class="stories-log-empty">No books logged yet.</p>
-                  )
-                }
-              </section>
+                    </div>
 
-              <section class="stories-log-section" aria-labelledby="stories-articles-title">
-                <header>
-                  <p id="stories-articles-title">Articles</p>
-                  <span>{readingLog.articles.length}</span>
-                </header>
-                {
-                  readingLog.articles.length > 0 ? (
-                    <ol class="stories-log-list">
-                      {readingLog.articles.map((entry) => (
-                        <li>
-                          {entry.url ? (
-                            <a href={entry.url} class="stories-log-entry" target="_blank" rel="noreferrer">
-                              <strong>{entry.title}</strong>
-                              {entry.byline && <span>By {entry.byline}</span>}
-                              {entry.source && <em>{entry.source}</em>}
-                              <span class="stories-log-link">Read article ↗</span>
-                              {entry.note && <p>{entry.note}</p>}
-                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
-                            </a>
-                          ) : (
-                            <article class="stories-log-entry">
-                              <strong>{entry.title}</strong>
-                              {entry.byline && <span>By {entry.byline}</span>}
-                              {entry.source && <em>{entry.source}</em>}
-                              {entry.note && <p>{entry.note}</p>}
-                              {entry.loggedOn && <time>{entry.loggedOn}</time>}
-                            </article>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p class="stories-log-empty">No articles logged yet.</p>
-                  )
-                }
-              </section>
+                    {/* which card is showing, for screen readers */}
+                    <p class="visually-hidden" aria-live="polite" data-rx-now></p>
+                  </div>
+                ) : (
+                  <p class="reading-empty">No cards on the wheel yet.</p>
+                )}
+                <script is:inline>
+                  (() => {
+                    const root = document.querySelector("[data-rx]");
+                    const scene = root?.querySelector("[data-rx-scene]");
+                    if (!root || !scene) return;
+                    const planes = [...root.querySelectorAll(".rx-card")];
+                    const stops = planes.map((plane, i) => (plane.hasAttribute("data-rx-stop") ? i : -1)).filter((i) => i >= 0);
+                    const knob = root.querySelector("[data-rx-knob]");
+                    const count = root.querySelector("[data-rx-count]");
+                    const now = root.querySelector("[data-rx-now]");
+                    const jumps = [...root.querySelectorAll("[data-rx-jump]")];
+                    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+                    // The wheel: cards sit evenly around the hub except for the open
+                    // gap at the top. The card being read leans back at REST; cards
+                    // already passed have flopped forward to FALLEN and beyond.
+                    const REST = 10, FALLEN = -104;
+                    const step = Math.min(6.5, (360 - (REST - FALLEN) - 8) / planes.length);
+                    const FLIP = 520;   // one card falling across the gap, ms
+                    let current = 0;
+
+                    const place = (from) => {
+                      const c = stops[current];
+                      const f = from == null ? c : stops[from];
+                      const lo = Math.min(c, f), hi = Math.max(c, f), crossing = hi - lo;
+                      const each = crossing ? Math.min(34, 950 / crossing) : 0;
+                      planes.forEach((plane, i) => {
+                        const angle = i >= c ? REST + (i - c) * step : FALLEN - (c - 1 - i) * step;
+                        const crosses = crossing && i >= lo && i < hi;
+                        // cards fall one after another; the rest of the wheel turns under them
+                        plane.style.transitionDelay = crosses ? `${(c > f ? i - lo : hi - 1 - i) * each}ms` : "0ms";
+                        plane.style.transitionDuration = crosses ? `${FLIP}ms` : `${FLIP + crossing * each}ms`;
+                        plane.style.transitionTimingFunction = crosses ? "" : "cubic-bezier(0.3, 0.1, 0.3, 1)";
+                        plane.style.setProperty("--a", `${angle.toFixed(2)}deg`);
+                        plane.style.setProperty("--shade", (i === c ? 0 : i > c ? Math.min(0.3, 0.05 + (i - c) * 0.012) : Math.min(0.42, 0.1 + (c - i) * 0.008)).toFixed(3));
+                        plane.classList.toggle("is-current", i === c);
+                      });
+                      if (knob) {
+                        knob.style.transitionDuration = `${FLIP + crossing * each}ms`;
+                        knob.style.setProperty("--turn", `${c * -step * 6}deg`);
+                      }
+                      const card = planes[c];
+                      if (count) count.textContent = `${String(current + 1).padStart(2, "0")} / ${String(stops.length).padStart(2, "0")}`;
+                      if (now) now.textContent = `Card ${current + 1} of ${stops.length}: ${card.dataset.rxText}`;
+                      jumps.forEach((button) => button.setAttribute("aria-current", String(button.dataset.rxJump === card.dataset.rxLetter)));
+                    };
+
+                    const go = (index) => {
+                      const next = ((index % stops.length) + stops.length) % stops.length;
+                      if (next === current) return;
+                      const from = current;
+                      current = next;
+                      place(from);
+                    };
+
+                    root.querySelector("[data-rx-next]")?.addEventListener("click", () => go(current + 1));
+                    root.querySelector("[data-rx-prev]")?.addEventListener("click", () => go(current - 1));
+                    const jumpTo = (button) => go(stops.findIndex((i) => planes[i].dataset.rxLetter === button.dataset.rxJump));
+                    jumps.forEach((button) => button.addEventListener("click", () => jumpTo(button)));
+
+                    // The letter index beside the wheel. Letters swell toward the pointer
+                    // (a smooth falloff, strongest on the nearest one), and pressing and
+                    // sliding along it scrubs the wheel from letter to letter.
+                    const index = root.querySelector("[data-rx-index]");
+                    if (index) {
+                      const REACH = 30;   // px: how far the swell spreads
+                      let scrubbing = false, last = null;
+                      const feel = (y) => {
+                        let nearest = null, best = Infinity;
+                        jumps.forEach((button) => {
+                          const box = button.getBoundingClientRect();
+                          const distance = y == null ? Infinity : Math.abs(y - (box.top + box.height / 2));
+                          button.style.setProperty("--k", y == null ? "0" : Math.exp(-(distance * distance) / (2 * REACH * REACH)).toFixed(3));
+                          if (distance < best) { best = distance; nearest = button; }
+                        });
+                        jumps.forEach((button) => button.classList.toggle("is-near", button === nearest));
+                        return nearest;
+                      };
+                      const scrub = (event) => {
+                        const nearest = feel(event.clientY);
+                        if (scrubbing && nearest && nearest !== last) { last = nearest; jumpTo(nearest); }
+                      };
+                      index.addEventListener("pointerdown", (event) => {
+                        if (event.pointerType === "mouse" && event.button !== 0) return;
+                        scrubbing = true; last = null;
+                        index.setPointerCapture(event.pointerId);
+                        index.classList.add("is-scrubbing");
+                        scrub(event);
+                      });
+                      index.addEventListener("pointermove", scrub);
+                      const let_go = (event) => {
+                        scrubbing = false;
+                        index.classList.remove("is-scrubbing");
+                        if (event.pointerType !== "mouse" || event.type === "pointerleave") feel(null);
+                      };
+                      index.addEventListener("pointerup", let_go);
+                      index.addEventListener("pointercancel", let_go);
+                      index.addEventListener("pointerleave", (event) => { if (!scrubbing) let_go(event); });
+                    }
+                    root.addEventListener("keydown", (event) => {
+                      if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); go(current + 1); }
+                      if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); go(current - 1); }
+                    });
+
+                    // Mouse: click to flip the next card, or drag down / up to spin the wheel.
+                    let startY = null, spun = false;
+                    scene.addEventListener("pointerdown", (event) => {
+                      if (event.pointerType !== "mouse" || event.button !== 0) return;
+                      startY = event.clientY; spun = false;
+                      scene.setPointerCapture(event.pointerId);
+                    });
+                    scene.addEventListener("pointermove", (event) => {
+                      if (startY == null) return;
+                      const moved = event.clientY - startY;
+                      if (Math.abs(moved) < 26) return;
+                      go(current + (moved > 0 ? 1 : -1));
+                      startY = event.clientY; spun = true;
+                      scene.classList.add("is-spinning");
+                    });
+                    const release = () => { startY = null; scene.classList.remove("is-spinning"); };
+                    scene.addEventListener("pointerup", release);
+                    scene.addEventListener("pointercancel", release);
+                    scene.addEventListener("click", (event) => {
+                      if (spun) { spun = false; return; }
+                      if (event.target.closest("a")) return;
+                      go(current + 1);
+                    });
+
+                    // Touch: tap for the next card, or swipe sideways — left for the next, right to go back.
+                    let touchX = null, touchY = 0;
+                    scene.addEventListener("pointerdown", (event) => {
+                      if (event.pointerType === "mouse") return;
+                      touchX = event.clientX; touchY = event.clientY;
+                    });
+                    scene.addEventListener("pointerup", (event) => {
+                      if (touchX == null) return;
+                      const dx = event.clientX - touchX, dy = event.clientY - touchY;
+                      touchX = null;
+                      if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+                      spun = true;                              // this was a swipe, not a tap
+                      go(current + (dx < 0 ? 1 : -1));
+                    });
+                    scene.addEventListener("pointercancel", () => { touchX = null; });
+
+                    // Descriptions are set a little smaller, a step at a time, until the card's
+                    // text fits; past the smallest readable size the last lines are cut with "…".
+                    const fitNotes = () => {
+                      root.querySelectorAll("[data-rx-note]").forEach((note) => {
+                        const face = note.parentElement;
+                        if (!face.clientHeight) return;         // not showing: measured when the rolodex is opened
+                        note.style.fontSize = ""; note.style.webkitLineClamp = ""; note.classList.remove("is-cut");
+                        const fits = () => face.scrollHeight <= face.clientHeight + 1;
+                        let size = parseFloat(getComputedStyle(note).fontSize);
+                        const smallest = size * 0.74;
+                        while (!fits() && size > smallest) { size -= 0.5; note.style.fontSize = `${size}px`; }
+                        if (fits()) return;
+                        const line = parseFloat(getComputedStyle(note).lineHeight);
+                        const style = getComputedStyle(note);
+                        const room = face.clientHeight - note.offsetTop - parseFloat(getComputedStyle(face).paddingBottom) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+                        note.classList.add("is-cut");
+                        note.style.webkitLineClamp = String(Math.max(1, Math.floor(room / line)));
+                      });
+                    };
+                    (document.fonts?.ready || Promise.resolve()).then(fitNotes);
+                    document.addEventListener("reading-view", (event) => { if (event.detail === "rolodex") fitNotes(); });
+                    window.addEventListener("resize", fitNotes);
+
+                    // The glass cover rests closed over the cards and swings back when you
+                    // reach for the wheel (hover or keyboard focus), then closes again a
+                    // moment after you leave. On touch screens it opens once and stays open.
+                    const glass = root.querySelector("[data-rx-glass]");
+                    const stage = root.querySelector(".rx-stage");
+                    const canHover = window.matchMedia("(hover: hover)").matches;
+                    let closing;
+                    const lid = (open) => glass?.style.setProperty("--lid", open ? "0deg" : "-96deg");
+                    const inUse = () => stage.matches(":hover") || stage.contains(document.activeElement);
+                    const openLid = () => { clearTimeout(closing); lid(true); };
+                    const closeSoon = (wait = 900) => {
+                      clearTimeout(closing);
+                      if (!canHover || still) return;
+                      closing = setTimeout(() => { if (!inUse()) lid(false); }, wait);
+                    };
+                    stage.addEventListener("pointerenter", openLid);
+                    stage.addEventListener("pointerleave", () => closeSoon());
+                    stage.addEventListener("focusin", openLid);
+                    stage.addEventListener("focusout", () => closeSoon());
+
+                    // Arrive closed and mid-wheel. Once it's in view the cover swings back
+                    // and the wheel riffles to the first card.
+                    const lead = still ? 0 : Math.min(stops.length - 1, 7);
+                    current = lead;
+                    root.classList.add("is-setting");
+                    lid(still);
+                    place();
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                      root.classList.remove("is-setting");
+                      if (still) return;
+                      const start = () => {
+                        openLid();
+                        setTimeout(() => go(0), 650);
+                        closeSoon(3200);
+                      };
+                      if (!("IntersectionObserver" in window)) return start();
+                      const seen = new IntersectionObserver((entries) => {
+                        if (entries.some((entry) => entry.isIntersecting)) { seen.disconnect(); setTimeout(start, 350); }
+                      }, { threshold: 0.5 });
+                      seen.observe(scene);
+                    }));
+                  })();
+                </script>
+                <ol class="visually-hidden">
+                  {catalogCards.map((card) => <li>{card.title}{card.byline ? ` by ${card.byline}` : ""}{card.note ? `. ${card.note}` : ""}</li>)}
+                </ol>
+              </div>
+
+              {shelfBooks.length > 0 ? (() => {
+                // one book's spine
+                const renderSpine = ({ entry, look }: (typeof shelfBooks)[number]) => {
+                  const style = `--spine-h:${look.height}rem;--spine-w:${look.width}rem;--spine-bg:${look.bg};--spine-ink:${look.ink};--spine-accent:${look.accent};--title-size:${look.titleSize}rem;--title-max:${look.titleMax}rem;--author-size:${look.authorSize}rem;`;
+                  const Tag = entry.url ? "a" : "div";
+                  const surname = entry.byline ? entry.byline.trim().split(/\s+/).slice(-1)[0] : "";
+                  const markLetter = (surname || entry.title).charAt(0).toUpperCase();
+                  return (
+                    <Tag
+                      class={`reading-spine reading-spine--${look.pattern} reading-spine--${look.type}${look.lines === 2 ? " reading-spine--two-line" : ""}${look.authorTop ? " reading-spine--author-top" : ""}${look.lean ? " reading-spine--lean" : ""}`}
+                      style={style}
+                      {...(entry.url ? { href: entry.url, target: "_blank", rel: "noreferrer" } : { tabindex: "0" })}
+                      data-label={`${entry.title}${entry.byline ? ` — ${entry.byline}` : ""}`}
+                      aria-label={`${entry.title}${entry.byline ? ` by ${entry.byline}` : ""}`}
+                    >
+                      <span class="reading-spine-title">{entry.title}</span>
+                      {surname && <span class="reading-spine-author">{surname}</span>}
+                      {look.mark !== "none" && (
+                        <span class={`reading-spine-mark reading-spine-mark--${look.mark}`} aria-hidden="true">{look.mark === "letter" ? markLetter : ""}</span>
+                      )}
+                    </Tag>
+                  );
+                };
+                return (
+                <div data-view-panel="shelf" hidden={defaultView !== "shelf"}>
+                  <ol class="reading-shelf">
+                    {shelfBooks.map((book) => <li>{renderSpine(book)}</li>)}
+                    <li class="reading-bookend" aria-hidden="true">
+                      <img src="/layers/miffy.webp" alt="" draggable="false" />
+                    </li>
+                  </ol>
+                  <script is:inline>
+                    (() => {
+                      const shelf = document.querySelector(".reading-shelf");
+                      if (!shelf) return;
+
+                      // Last check once fonts are in: if a title still doesn't fit its
+                      // spine, wrap it to two lines, then shrink it a little at a time.
+                      const fits = (el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+                      const fitTitles = () => {
+                        shelf.querySelectorAll(".reading-spine").forEach((spine) => {
+                          const title = spine.querySelector(".reading-spine-title");
+                          if (!title || fits(title)) return;
+                          const wide = parseFloat(getComputedStyle(spine).width) >= 34;
+                          if (wide && !spine.classList.contains("reading-spine--upright")) spine.classList.add("reading-spine--two-line");
+                          let size = parseFloat(getComputedStyle(title).fontSize);
+                          const floor = size * 0.65;
+                          while (!fits(title) && size > floor) {
+                            size -= 0.5;
+                            title.style.fontSize = `${size}px`;
+                          }
+                        });
+                      };
+                      (document.fonts?.ready || Promise.resolve()).then(fitTitles);
+
+                      // labels open toward the middle of the screen
+                      shelf.querySelectorAll(".reading-spine").forEach((spine) => {
+                        const place = () => {
+                          const rect = spine.getBoundingClientRect();
+                          spine.classList.toggle("is-flipped", rect.left + rect.width / 2 > window.innerWidth / 2);
+                        };
+                        spine.addEventListener("pointerenter", place);
+                        spine.addEventListener("focus", () => {
+                          place();
+                          spine.scrollIntoView({ block: "nearest", inline: "nearest" });
+                        });
+                      });
+
+                      // fade the edge that has more books behind it
+                      const edges = () => {
+                        const max = shelf.scrollWidth - shelf.clientWidth;
+                        shelf.classList.toggle("has-more-left", shelf.scrollLeft > 4);
+                        shelf.classList.toggle("has-more-right", shelf.scrollLeft < max - 4);
+                      };
+                      shelf.addEventListener("scroll", edges, { passive: true });
+                      window.addEventListener("resize", edges);
+                      edges();
+
+                      // drag to browse (mouse); touch scrolls natively
+                      let startX = 0, startLeft = 0, pressed = false, moved = false;
+                      shelf.addEventListener("pointerdown", (event) => {
+                        if (event.pointerType !== "mouse" || event.button !== 0) return;
+                        pressed = true; moved = false;
+                        startX = event.clientX; startLeft = shelf.scrollLeft;
+                      });
+                      shelf.addEventListener("pointermove", (event) => {
+                        if (!pressed) return;
+                        const delta = event.clientX - startX;
+                        if (!moved && Math.abs(delta) > 6) {
+                          moved = true;
+                          shelf.classList.add("is-dragging");
+                          shelf.setPointerCapture(event.pointerId);
+                        }
+                        if (moved) shelf.scrollLeft = startLeft - delta;
+                      });
+                      const end = () => { pressed = false; shelf.classList.remove("is-dragging"); };
+                      shelf.addEventListener("pointerup", end);
+                      shelf.addEventListener("pointercancel", end);
+                      shelf.addEventListener("click", (event) => {
+                        if (moved) { event.preventDefault(); event.stopPropagation(); moved = false; }
+                      }, true);
+                      shelf.addEventListener("dragstart", (event) => event.preventDefault());
+
+                      // sizes can only be measured while the shelf is showing
+                      document.addEventListener("reading-view", (event) => {
+                        if (event.detail === "shelf") { fitTitles(); edges(); }
+                      });
+                    })();
+                  </script>
+                </div>
+                );
+              })() : (
+                <p class="reading-empty">No books on the shelf yet.</p>
+              )}
+
+              <script is:inline>
+                (() => {
+                  // shelf / rolodex: one shows at a time, and the choice is remembered
+                  const root = document.querySelector("[data-reading-views]");
+                  if (!root) return;
+                  const buttons = [...root.querySelectorAll("[data-view]")];
+                  const panels = [...root.querySelectorAll("[data-view-panel]")];
+                  const show = (view, remember) => {
+                    buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+                    panels.forEach((panel) => { panel.hidden = panel.dataset.viewPanel !== view; });
+                    if (remember) { try { localStorage.setItem("reading-view", view); } catch {} }
+                    document.dispatchEvent(new CustomEvent("reading-view", { detail: view }));
+                  };
+                  let saved = null;
+                  try { saved = localStorage.getItem("reading-view"); } catch {}
+                  if (saved && saved !== root.dataset.defaultView && panels.some((panel) => panel.dataset.viewPanel === saved)) show(saved, false);
+                  buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.view, true)));
+                })();
+              </script>
+            </section>
+            )}
+
+            {world.special === "articles" && <section class="orbit-section" aria-label="Articles">
+              {
+                orbitItems.length > 0 ? (
+                  <Fragment>
+                  <div class={`orbit${orbitRings.length > 1 ? " orbit--double" : ""}`} data-orbit>
+                    {orbitRings.map((ring, r) => (
+                      <ol class={`orbit-ring orbit-ring--${r === 0 ? "outer" : "inner"}`} style={`--n:${ring.length};`} data-orbit-ring>
+                        {ring.map(({ entry, stone, look }, i) => {
+                          const Tag = entry.url ? "a" : "span";
+                          return (
+                            <li class="orbit-stone" style={`--at:${((i * 360) / ring.length).toFixed(2)}deg;--turn:${look.turn}deg;--size:${look.size}%;`}>
+                              <Tag
+                                class="orbit-link"
+                                {...(entry.url ? { href: entry.url, target: "_blank", rel: "noreferrer" } : { tabindex: "0" })}
+                                aria-label={`${entry.title}${entry.source ? `, ${entry.source}` : ""}${entry.url ? " (opens in a new tab)" : ""}`}
+                                data-orbit-item
+                                data-title={entry.title}
+                                data-source={entry.source || ""}
+                                data-byline={entry.byline || ""}
+                              >
+                                {stone
+                                  ? <img src={stone.src} width={stone.width} height={stone.height} alt="" draggable="false" />
+                                  : <span class="orbit-pebble"></span>}
+                              </Tag>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ))}
+                    {/* the middle: the page's own title, until a stone is reached for */}
+                    <header class="orbit-home">
+                      <h1 class="orbit-home-title">{world.heroTitle}</h1>
+                      <p class="orbit-home-lede">{world.lede}</p>
+                    </header>
+                    <a class="orbit-centre" target="_blank" rel="noreferrer" tabindex="-1" aria-hidden="true" data-orbit-centre>
+                      <span class="orbit-source" data-orbit-source></span>
+                      <strong class="orbit-title" data-orbit-title></strong>
+                      <span class="orbit-byline" data-orbit-byline></span>
+                    </a>
+                  </div>
+
+                  {/* shown only if the page's script doesn't run */}
+                  <ol class="orbit-list">
+                    {orbitItems.map(({ entry }) => (
+                      <li>{entry.url ? <a href={entry.url} target="_blank" rel="noreferrer">{entry.title}</a> : entry.title}{entry.source ? ` — ${entry.source}` : ""}</li>
+                    ))}
+                  </ol>
+
+                  <script is:inline>
+                    (() => {
+                      const root = document.querySelector("[data-orbit]");
+                      if (!root) return;
+                      root.classList.add("is-live");
+                      const rings = [...root.querySelectorAll("[data-orbit-ring]")].map((el, k) => ({
+                        el,
+                        way: k % 2 ? -1 : 1,                    // the inner ring turns the other way
+                        stones: [...el.querySelectorAll("[data-orbit-item]")].map((link) => ({ link, at: parseFloat(link.parentElement.style.getPropertyValue("--at")) }))
+                      }));
+                      const centre = root.querySelector("[data-orbit-centre]");
+                      const slot = (name) => centre.querySelector(`[data-orbit-${name}]`);
+                      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+                      const CRUISE = 3.2;                       // degrees a second: one turn in a little under two minutes
+                      let angle = 0, speed = still ? 0 : CRUISE, cruise = speed;
+                      let held = null;                          // the stone being hovered, focused or tapped
+                      let shown = null;                         // the stone whose article is in the middle (none: the page title is)
+                      let seek = null;                          // an angle the wheel is turning to
+                      let picked = null;                        // the stone last tapped on a touch screen
+                      let resume = 0;
+
+                      // where a stone is right now, in degrees from the top (−180 … 180)
+                      const fromTop = (ring, stone) => (((stone.at + angle * ring.way) % 360) + 540) % 360 - 180;
+
+                      const show = (stone) => {
+                        if (stone === shown) return;
+                        shown?.link.classList.remove("is-shown");
+                        shown = stone;
+                        stone.link.classList.add("is-shown");
+                        root.classList.add("is-reading");
+                        const data = stone.link.dataset;
+                        slot("source").textContent = data.source;
+                        slot("title").textContent = data.title;
+                        slot("byline").textContent = data.byline ? `by ${data.byline}` : "";
+                        if (stone.link.href) centre.href = stone.link.href; else centre.removeAttribute("href");
+                        centre.classList.remove("is-fresh");
+                        void centre.offsetWidth;                // restart the fade
+                        centre.classList.add("is-fresh");
+                      };
+
+                      const paint = () => rings.forEach((ring) => ring.el.style.setProperty("--spin", `${(angle * ring.way).toFixed(3)}deg`));
+
+                      // back to the page's title in the middle
+                      const clear = () => {
+                        shown?.link.classList.remove("is-shown");
+                        shown = null;
+                        root.classList.remove("is-reading");
+                      };
+
+                      let before = performance.now();
+                      const frame = (now) => {
+                        const dt = Math.min(0.05, (now - before) * 0.001);
+                        before = now;
+                        if (seek != null) {
+                          // turning a tapped stone up to the top: ease in on the target
+                          const gap = seek - angle;
+                          angle += gap * Math.min(1, dt * 5);
+                          if (Math.abs(gap) < 0.05) { angle = seek; seek = null; }
+                        } else {
+                          const want = held ? 0 : cruise;
+                          speed += (want - speed) * Math.min(1, dt * 3.5);   // slow down and pick up gently
+                          if (!want && speed < 0.02) speed = 0;              // and come to a full stop
+                          angle += speed * dt;
+                        }
+                        paint();
+                        requestAnimationFrame(frame);
+                      };
+
+                      const hold = (stone) => { clearTimeout(resume); held = stone; show(stone); };
+                      // letting go: a short pause first, so the pointer can cross to the title or the next stone
+                      const release = (after = 450) => { clearTimeout(resume); resume = setTimeout(() => { held = null; picked = null; clear(); }, after); };
+
+                      rings.forEach((ring) => ring.stones.forEach((stone) => {
+                        const { link } = stone;
+                        link.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") hold(stone); });
+                        link.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") release(); });
+                        link.addEventListener("focus", () => hold(stone));
+                        link.addEventListener("blur", () => { if (picked !== stone) release(); });
+                        // Touch has no hover: the first tap picks a stone and turns it to the top,
+                        // and its title in the middle (or a second tap) opens the article.
+                        link.addEventListener("click", (event) => {
+                          if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+                          if (picked === stone) return;         // second tap: open it
+                          event.preventDefault();
+                          hold(stone);
+                          picked = stone;
+                          if (!still) seek = angle - fromTop(ring, stone) * ring.way;
+                          release(7000);
+                        });
+                      }));
+                      centre.addEventListener("pointerenter", () => { if (shown) hold(shown); });
+                      centre.addEventListener("pointerleave", () => release());
+
+                      paint();
+                      requestAnimationFrame(frame);
+                    })();
+                  </script>
+                  </Fragment>
+                ) : (
+                  <p class="reading-empty">No articles clipped yet.</p>
+                )
+              }
+            </section>}
+          </section>
+        )
+      }
+
+      {
+        world.special === "art-collage" && (() => {
+          const pieces = world.artPieces || [];
+          const layouts = ["cameo", "taped", "torn", "stamp"];
+          // Page 0 is the title page; every piece gets a page; the last page closes the book.
+          type Page = { kind: "title" | "piece" | "end" | "blank"; piece?: (typeof pieces)[number]; layout?: string; index?: number };
+          const pages: Page[] = [{ kind: "title" }, ...pieces.map((piece, i) => ({ kind: "piece" as const, piece, layout: layouts[i % layouts.length], index: i }))];
+          pages.push({ kind: "end" });
+          if (pages.length % 2 === 0) pages.splice(pages.length - 1, 0, { kind: "blank" });
+          const leaves = Array.from({ length: (pages.length - 1) / 2 }, (_, j) => ({ front: pages[2 * j + 1], back: pages[2 * j + 2] }));
+          const tilts = [-2.2, 1.6, -1.1, 2.4, -1.8, 1.2, -0.8];
+
+          const renderPage = (page: Page, number: number) => {
+            if (page.kind === "title") {
+              return (
+                <div class="fb-page fb-page--title">
+                  <img class="fb-lace fb-lace--doily" src="/art/lace-doily.svg" alt="" />
+                  <p class="fb-hand fb-title-hello">it's a pleasure to meet you!</p>
+                  <h2 class="fb-title-name">{world.heroTitle}</h2>
+                  <p class="fb-hand fb-title-sub">sketchbook no. 4 · {pieces.length} pieces</p>
+                  <img class="fb-doodle fb-doodle--swirl" src="/art/doodle-swirl.svg" alt="" />
+                  <p class="fb-hand fb-title-medium"><span>medium:</span> <s>oil</s> ink, gouache, paper</p>
+                </div>
+              );
+            }
+            if (page.kind === "blank") {
+              return (
+                <div class="fb-page fb-page--blank">
+                  <img class="fb-doodle fb-doodle--underline-blank" src="/art/doodle-underline.svg" alt="" />
+                  <span class="fb-page-number">{number}</span>
+                </div>
+              );
+            }
+            if (page.kind === "end") {
+              return (
+                <div class="fb-page fb-page--end">
+                  <img class="fb-lace fb-lace--flower-end" src="/art/lace-flower.svg" alt="" />
+                  <p class="fb-hand fb-end-text">more pages soon.</p>
+                  <img class="fb-doodle fb-doodle--cherries-end" src="/art/doodle-cherries.svg" alt="" />
+                  <span class="fb-page-number">{number}</span>
+                </div>
+              );
+            }
+            const piece = page.piece!;
+            const tilt = tilts[(page.index || 0) % tilts.length];
+            const open = { "data-fb-open": "", "data-lightbox": "art", "data-lb-src": piece.image, "data-lb-title": piece.title, "data-lb-meta": `${piece.medium} · ${piece.year}`, "data-lb-note": piece.note || "" };
+            return (
+              <div class={`fb-page fb-page--${page.layout}`} style={`--tilt:${tilt}deg;--ratio:${piece.width} / ${piece.height};`}>
+                {page.layout === "cameo" ? (
+                  <button type="button" class="fb-art fb-art--cameo" {...open} aria-label={`View ${piece.title}`}>
+                    <span class="fb-cameo-window"><img src={piece.image} alt="" loading="lazy" /></span>
+                    <img class="fb-cameo-lace" src="/art/lace-oval.svg" alt="" />
+                  </button>
+                ) : (
+                  <button type="button" class={`fb-art fb-art--${page.layout}`} {...open} aria-label={`View ${piece.title}`}>
+                    <img src={piece.image} alt="" loading="lazy" />
+                    {page.layout === "taped" && <span class="fb-tape" aria-hidden="true"></span>}
+                  </button>
+                )}
+                {page.layout === "taped" && <img class="fb-clip" src="/art/paperclip.svg" alt="" />}
+                {page.layout === "stamp" && <img class="fb-postmark" src="/art/postmark.svg" alt="" />}
+                {page.layout === "torn" && <img class="fb-lace fb-lace--small" src="/art/lace-flower-small.svg" alt="" />}
+                {page.layout === "cameo" && <img class="fb-doodle fb-doodle--stars" src="/art/doodle-stars.svg" alt="" />}
+                <div class="fb-caption">
+                  <p class="fb-hand fb-caption-title">{piece.title}</p>
+                  <p class="fb-caption-meta">{piece.medium} · {piece.year}</p>
+                  {piece.note && <p class="fb-caption-note">{piece.note}</p>}
+                </div>
+                <span class="fb-page-number">{number}</span>
+              </div>
+            );
+          };
+
+          return (
+            <section class="flipbook" aria-roledescription="carousel" aria-label="Art sketchbook" data-flipbook>
+              <p class="flipbook-count">{pages.length} pages</p>
+
+              <div class="flipbook-stage">
+                <div class="flipbook-book" data-flipbook-book>
+                  <div class="fb-base fb-base--left" aria-hidden="false">{renderPage(pages[0], 0)}</div>
+                  <div class="fb-base fb-base--right" aria-hidden="true"><div class="fb-page fb-page--endpaper"></div></div>
+                  {leaves.map((leaf, j) => (
+                    <div class="fb-leaf" data-fb-leaf={j}>
+                      <div class="fb-face fb-face--front" data-fb-face="front">{renderPage(leaf.front, 2 * j + 1)}</div>
+                      <div class="fb-face fb-face--back" data-fb-face="back">{renderPage(leaf.back, 2 * j + 2)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div class="flipbook-controls">
+                <button type="button" class="flipbook-round" data-fb-prev aria-label="Previous page">←</button>
+                <p class="flipbook-position" aria-live="polite"><span data-fb-current>1</span> / {leaves.length + 1}</p>
+                <button type="button" class="flipbook-round" data-fb-next aria-label="Next page">→</button>
+              </div>
+
+              <script is:inline>
+                (() => {
+                  const root = document.querySelector("[data-flipbook]");
+                  if (!root) return;
+                  const leaves = [...root.querySelectorAll("[data-fb-leaf]")];
+                  const prev = root.querySelector("[data-fb-prev]");
+                  const next = root.querySelector("[data-fb-next]");
+                  const current = root.querySelector("[data-fb-current]");
+                  const leftBase = root.querySelector(".fb-base--left");
+                  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  let turned = 0; // number of leaves flipped to the left
+
+                  const render = () => {
+                    leaves.forEach((leaf, j) => {
+                      const flipped = j < turned;
+                      const depth = flipped ? turned - 1 - j : j - turned; // 0 = top of its stack
+                      leaf.classList.toggle("is-flipped", flipped);
+                      leaf.style.setProperty("--depth", String(Math.min(depth, 8)));
+                      leaf.dataset.depth = String(depth);
+                      leaf.style.zIndex = String(flipped ? 200 + j : 200 - j);
+                      leaf.dataset.hidden = String(depth > 7);
+                      const front = leaf.querySelector('[data-fb-face="front"]');
+                      const back = leaf.querySelector('[data-fb-face="back"]');
+                      const frontOpen = !flipped && depth === 0;
+                      const backOpen = flipped && depth === 0;
+                      front.setAttribute("aria-hidden", String(!frontOpen));
+                      back.setAttribute("aria-hidden", String(!backOpen));
+                      front.querySelectorAll("button").forEach((b) => (b.tabIndex = frontOpen ? 0 : -1));
+                      back.querySelectorAll("button").forEach((b) => (b.tabIndex = backOpen ? 0 : -1));
+                    });
+                    leftBase.setAttribute("aria-hidden", String(turned > 0));
+                    current.textContent = String(turned + 1);
+                    prev.disabled = turned === 0;
+                    next.disabled = turned === leaves.length;
+                  };
+                  const go = (to) => {
+                    const target = Math.max(0, Math.min(leaves.length, to));
+                    if (target === turned) return;
+                    // the leaf being turned rides above everything while it moves
+                    const moving = leaves[target > turned ? turned : turned - 1];
+                    moving.classList.add("is-turning");
+                    window.setTimeout(() => moving.classList.remove("is-turning"), reduce ? 0 : 900);
+                    turned = target;
+                    render();
+                  };
+
+                  prev.addEventListener("click", () => go(turned - 1));
+                  next.addEventListener("click", () => go(turned + 1));
+                  root.querySelector("[data-flipbook-book]").addEventListener("click", (event) => {
+                    if (event.target.closest("[data-fb-open]")) return;
+                    const leaf = event.target.closest("[data-fb-leaf]");
+                    if (leaf) go(leaf.classList.contains("is-flipped") ? turned - 1 : turned + 1);
+                  });
+                  root.addEventListener("keydown", (event) => {
+                    if (event.target.closest("dialog")) return;
+                    if (event.key === "ArrowRight") { event.preventDefault(); go(turned + 1); }
+                    if (event.key === "ArrowLeft") { event.preventDefault(); go(turned - 1); }
+                  });
+                  let startX = null;
+                  const book = root.querySelector("[data-flipbook-book]");
+                  book.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; }, { passive: true });
+                  book.addEventListener("touchend", (e) => {
+                    if (startX === null) return;
+                    const dx = e.changedTouches[0].clientX - startX;
+                    if (Math.abs(dx) > 40) go(turned + (dx < 0 ? 1 : -1));
+                    startX = null;
+                  });
+
+                  render();
+                })();
+              </script>
+            </section>
+          );
+        })()
+      }
+
+      {
+        world.special === "art-wall" && (
+          <section class="salon" aria-label="Favourite paintings" data-art-wall>
+            <div class="salon-wall">
+              <ul class="salon-hang">
+                {(world.artworks || []).map((art, index) => {
+                  const src = /^https?:/.test(art.file) ? art.file : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(art.file)}?width=1600`;
+                  const thumb = /^https?:/.test(art.file) ? art.file : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(art.file)}?width=900`;
+                  const ratio = art.width / art.height;
+                  const shape = ratio > 1.15 ? "wide" : ratio < 0.7 ? "tall" : "square";
+                  const frames = ["ornate", "classic", "ornate", "classic", "classic", "ornate"];
+                  const align = ["end", "start", "center", "start", "center", "end"][index % 6];
+                  return (
+                    <li class={`salon-item salon-item--${shape}`} style={`--ratio:${art.width} / ${art.height};align-self:${align};`}>
+                      <button
+                        type="button"
+                        class={`salon-frame salon-frame--${frames[index % frames.length]}`}
+                        data-art-open
+                        data-lightbox="salon"
+                        data-lb-src={src}
+                        data-lb-alt={`${art.title} by ${art.artist}`}
+                        data-lb-title={art.title}
+                        data-lb-meta={`${art.artist} · ${art.year}`}
+                        data-lb-note={art.note || ""}
+                        data-lb-detail={art.museum}
+                        aria-label={`${art.title} by ${art.artist}. View larger`}
+                      >
+                        {frames[index % frames.length] === "ornate" && <span class="salon-crest" aria-hidden="true"></span>}
+                        <img src={thumb} alt={`${art.title}, ${art.artist}, ${art.year}`} width={Math.round(art.width * 4)} height={Math.round(art.height * 4)} loading={index < 4 ? "eager" : "lazy"} draggable="false" />
+                      </button>
+                      <span class="salon-plaque" aria-hidden="true">
+                        <em>{art.title}</em>
+                        <span>{art.artist}, {art.year}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+                <li class="salon-item salon-item--text">
+                  <div class="salon-wall-text">
+                    <p class="salon-wall-text-room">room 08</p>
+                    <p class="salon-wall-text-title">{world.heroTitle}</p>
+                    <p>{(world.artworks || []).length} paintings · oil on canvas</p>
+                  </div>
+                </li>
+              </ul>
             </div>
 
-            <aside class="stories-log-note">
-              <p>How I log things</p>
-              <span>A title, where it came from, and the small reason I wanted to remember it.</span>
-            </aside>
+          </section>
+        )
+      }
+
+      {
+        world.special === "paintings-papers" && (
+          <section class="pp" aria-label="Paintings and papers" data-pp>
+            <div class="pp-filter" role="group" aria-label="Show">
+              <button type="button" aria-pressed="true" data-pp-filter="all">all <span>{String(collection.length).padStart(2, "0")}</span></button>
+              {paintings.length > 0 && <button type="button" aria-pressed="false" data-pp-filter="painting">paintings <span>{String(paintings.length).padStart(2, "0")}</span></button>}
+              {papers.length > 0 && <button type="button" aria-pressed="false" data-pp-filter="paper">papers <span>{String(papers.length).padStart(2, "0")}</span></button>}
+            </div>
+
+            <ul class="pp-wall">
+              {collection.map((item, index) => {
+                const meta = [item.by, item.year].filter(Boolean).join(", ");
+                if (item.kind === "paper") {
+                  return (
+                    <li class="pp-tile pp-tile--paper" data-pp-kind="paper">
+                      <button
+                        type="button"
+                        class="pp-mount"
+                        data-lightbox="collection"
+                        data-lb-kind="paper"
+                        data-lb-title={item.title}
+                        data-lb-paper-by={item.by || ""}
+                        data-lb-paper-venue={item.where || ""}
+                        data-lb-paper-year={item.year || ""}
+                        data-lb-meta={[item.by, item.where, item.year].filter(Boolean).join(" · ")}
+                        data-lb-note={item.note || ""}
+                        data-lb-link={item.url || ""}
+                        data-lb-link-label="read the paper"
+                        aria-label={`${item.title}${item.by ? `, ${item.by}` : ""}. Open`}
+                      >
+                        <span class="pp-page" aria-hidden="true">
+                          <span class="pp-page-venue">{[item.where, item.year].filter(Boolean).join(" · ")}</span>
+                          <span class="pp-page-title" style={`--len:${item.title.length};`}>{item.title}</span>
+                          <span class="pp-page-by">{item.by}</span>
+                          <span class="pp-page-rule"></span>
+                          <span class="pp-page-abstract">abstract</span>
+                          <span class="pp-page-lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                        </span>
+                      </button>
+                      <div class="pp-tag-card">
+                        <h3>{item.title}</h3>
+                        {meta && <p class="pp-meta">{meta}</p>}
+                      </div>
+                    </li>
+                  );
+                }
+                const known = Boolean(item.width && item.height);
+                const ratio = known ? item.width! / item.height! : 0.8;
+                const frame = ["ornate", "classic"][Math.floor(index / 2) % 2];
+                return (
+                  <li class="pp-tile pp-tile--painting" data-pp-kind="painting">
+                    {item.image ? (
+                      <button
+                        type="button"
+                        class={`salon-frame salon-frame--${frame} pp-frame`}
+                        style={known ? `--ratio:${ratio};` : ""}
+                        data-lightbox="collection"
+                        data-lb-src={item.imageLarge || item.image}
+                        data-lb-alt={meta ? `${item.title}, ${meta}` : item.title}
+                        data-lb-title={item.title}
+                        data-lb-meta={[item.by, item.year].filter(Boolean).join(" · ")}
+                        data-lb-note={item.note || ""}
+                        data-lb-detail={item.where || ""}
+                        aria-label={`${item.title}${item.by ? ` by ${item.by}` : ""}. View larger`}
+                      >
+                        {frame === "ornate" && <span class="salon-crest" aria-hidden="true"></span>}
+                        <img src={item.image} alt="" loading={index < 4 ? "eager" : "lazy"} draggable="false" referrerpolicy="no-referrer" />
+                      </button>
+                    ) : (
+                      <div class="pp-frame pp-frame--empty" aria-hidden="true"><span>{item.title}</span></div>
+                    )}
+                    <div class="pp-tag-card">
+                      <h3>{item.title}</h3>
+                      {meta && <p class="pp-meta">{meta}</p>}
+                      {!item.image && item.note && <p class="pp-note">{item.note}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <script is:inline>
+              (() => {
+                const root = document.querySelector("[data-pp]");
+                if (!root) return;
+                const buttons = [...root.querySelectorAll("[data-pp-filter]")];
+                const tiles = [...root.querySelectorAll("[data-pp-kind]")];
+                buttons.forEach((button) => button.addEventListener("click", () => {
+                  const kind = button.dataset.ppFilter;
+                  buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+                  tiles.forEach((tile) => { tile.hidden = kind !== "all" && tile.dataset.ppKind !== kind; });
+                }));
+              })();
+            </script>
           </section>
         )
       }
 
       {
         world.special === "photo-film" && (
-          <section class="film-archive" aria-labelledby="film-archive-title" data-film-gallery>
-            <div class="film-roll-shelf" role="tablist" aria-multiselectable="true" aria-label="Photo albums">
+          <section class="film-archive" aria-label="Photo rolls" data-film-gallery>
+            <div class="film-roll-shelf" role="tablist" aria-label="Photo rolls">
               {
                 photoAlbums.map((album, albumIndex) => (
                   <button
@@ -665,10 +2566,15 @@ const postsByYear = Array.from(
                     tabindex={albumIndex === 0 ? "0" : "-1"}
                     data-film-roll-trigger={albumIndex}
                     data-roll-title={album.title}
-                    data-roll-frames={album.images.length}
+                    data-roll-frames={album.frames.length}
                   >
-                    <FilmCanister title={album.title} variant={albumIndex} />
-                    <span class="film-roll-action">Unroll</span>
+                    <span class="film-roll-stand">
+                      <FilmCanister title={album.title} variant={albumIndex} />
+                    </span>
+                    <span class="film-roll-meta">
+                      <span class="film-roll-title">{album.title}</span>
+                      <span class="film-roll-detail">{album.year ? `${album.year} · ` : ""}{String(album.frames.length).padStart(2, "0")} frames</span>
+                    </span>
                   </button>
                 ))
               }
@@ -690,11 +2596,10 @@ const postsByYear = Array.from(
                     <header class="film-album-head">
                       <div>
                         <p>
-                          {album.year || "Undated"} · Roll {String(albumIndex + 1).padStart(2, "0")}
-                          <span class="film-album-count">{String(album.images.length).padStart(2, "0")} frames</span>
+                          {album.year ? `${album.year} · ` : ""}{String(album.frames.length).padStart(2, "0")} frames
                         </p>
                         <h3>{album.title}</h3>
-                        <p class="film-album-note">{album.note}</p>
+                        {album.note && <p class="film-album-note">{album.note}</p>}
                       </div>
                     </header>
 
@@ -707,18 +2612,22 @@ const postsByYear = Array.from(
                       >
                         <FilmCanister title={album.title} variant={albumIndex} />
                       </button>
-                      <div class="film-film-viewport">
+                      <div class="film-film-viewport" data-film-viewport tabindex="0" aria-label={`${album.title} film strip, scroll sideways to browse`}>
                         <div class="film-strip-horizontal">
-                          <ol aria-label={`${album.title}, ${album.images.length} frames`}>
+                          <ol aria-label={`${album.title}, ${album.frames.length} frames`}>
                         {
-                          album.images.map((image, imageIndex) => (
-                            <li>
+                          album.frames.map((frame, imageIndex) => (
+                            <li style={`--i:${imageIndex}`}>
+                              <span class="film-edge film-edge--top" aria-hidden="true">
+                                <span>KODAK 400</span>
+                                <span>{album.title}</span>
+                              </span>
                               <button
                                 class="film-frame-button"
                                 type="button"
                                 data-state="loading"
                                 data-film-frame
-                                data-image-src={image}
+                                data-image-src={frame.full}
                                 data-image-alt={`${album.title}, frame ${imageIndex + 1}`}
                                 data-film-roll-index={albumIndex}
                                 data-album-title={album.title}
@@ -728,222 +2637,325 @@ const postsByYear = Array.from(
                               >
                                 <span class="film-image-window">
                                   <img
-                                    src={image}
-                                    width="900"
-                                    height="675"
+                                    src={frame.thumb}
+                                    width={frame.width}
+                                    height={frame.height}
                                     alt=""
-                                    loading={albumIndex === 0 && imageIndex === 0 ? "eager" : "lazy"}
+                                    loading={imageIndex < 3 ? "eager" : "lazy"}
+                                    draggable="false"
                                   />
                                 </span>
                               </button>
+                              <span class="film-edge film-edge--bottom" aria-hidden="true">
+                                <span>{imageIndex * 2 + 1}</span>
+                                <span>▸ {imageIndex * 2 + 1}A</span>
+                              </span>
                             </li>
                           ))
                         }
                           </ol>
-                          <span class="film-strip-tail" aria-hidden="true"></span>
+                          <span class="film-strip-tail" aria-hidden="true">
+                            <span class="film-strip-curl"></span>
+                            <span class="film-coil">
+                              <span class="film-coil-body"></span>
+                              <span class="film-coil-top"><span class="film-coil-spiral"></span></span>
+                            </span>
+                          </span>
                         </div>
                       </div>
                     </div>
+
                   </section>
                 ))
               }
             </div>
 
-            <dialog class="film-viewer" data-film-viewer aria-labelledby="film-viewer-title" tabindex="-1">
-              <div class="film-viewer-inner">
-                <button class="film-viewer-nav film-viewer-prev" type="button" data-film-viewer-prev aria-label="Previous photograph">Previous</button>
-                <button class="film-viewer-close" type="button" data-film-viewer-close aria-label="Close image viewer">Close</button>
-                <button class="film-viewer-nav film-viewer-next" type="button" data-film-viewer-next aria-label="Next photograph">Next</button>
-                <figure>
-                  <img
-                    data-film-viewer-image
-                    src={photoAlbums[0]?.images[0]}
-                    width="1200"
-                    height="900"
-                    alt={photoAlbums[0] ? `${photoAlbums[0].title}, frame 1` : "Selected photograph"}
-                    loading="lazy"
-                    tabindex="-1"
-                  />
-                  <figcaption>
-                    <strong id="film-viewer-title" data-film-viewer-title></strong>
-                    <span data-film-viewer-caption></span>
-                  </figcaption>
-                </figure>
-              </div>
-            </dialog>
           </section>
         )
       }
 
       {
         world.special === "travel-scrapbook" && (
-          <section class="travel-scrapbook-section">
-            <article class="travel-board">
-              <div class="travel-passport-card" data-draggable-travel>
-                <img class="travel-clip" src={travelBinderImageUrl} alt="" aria-hidden="true" />
-                <img class="travel-passport-id" src={travelPassportImageUrl} alt="Travel ID collage" />
-              </div>
+          <section class="rc" aria-label="Travel notes">
+            {
+              travelNotes.length > 0 ? (
+                <ol class="rc-list">
+                  {
+                    travelNotes.map((note, index) => {
+                      // A barcode and a slightly different tear that stay the same for a city on every build.
+                      let hash = 2166136261;
+                      for (const char of note.city) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+                      const next = () => (hash = Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 0);
+                      const bars: { x: number; w: number }[] = [];
+                      for (let x = 0; x < 300; ) {
+                        const w = 1 + (next() % 4);
+                        bars.push({ x, w });
+                        x += w + 1 + (next() % 3);
+                      }
+                      const edge = (side: "top" | "bottom") =>
+                        Array.from({ length: 13 }, (_, i) => {
+                          const x = (i / 12) * 100;
+                          const wobble = 0.15 + (next() % 9) / 10;
+                          return side === "top" ? `${x}% ${wobble}%` : `${100 - x}% ${100 - wobble}%`;
+                        }).join(", ");
+                      const clip = `polygon(${edge("top")}, ${edge("bottom")})`;
+                      const code = travelCode(note.city);
+                      const id = travelSlug(note.city, index);
+                      const ref = `${code}-${String(index + 1).padStart(4, "0")}`;
+                      const receipt = travelReceipt(note.city, note.spots, index);
+                      return (
+                        <li class="rc-item" style={`--tilt:${[-1.2, 0.8, -0.5, 1, -0.8][index % 5]}deg;--clip:${clip}`}>
+                          <article class="rc-receipt" id={id} aria-labelledby={`${id}-title`}>
+                            <header class="rc-head">
+                              <p class="rc-mono rc-kicker">notes from</p>
+                              <h2 class="rc-city" id={`${id}-title`}>{note.city}</h2>
+                            </header>
 
-              <div class="travel-note-stage">
-                <div class="travel-stack-assets travel-stack-assets-behind" aria-hidden="true">
-                  <img class="travel-stack-piece travel-stack-piece--liquor" src="/layers/travel-stack/liquor.gif" alt="" data-draggable-travel draggable="false" />
-                  <img class="travel-stack-piece travel-stack-piece--journey" src="/layers/travel-stack/journey.png" alt="" data-draggable-travel draggable="false" />
-                  <img class="travel-stack-piece travel-stack-piece--thankyou" src="/layers/travel-stack/thank%20you.png" alt="" data-draggable-travel draggable="false" />
-                </div>
-                <div class="travel-stack-assets" aria-hidden="true">
-                  {
-                    travelStackAssets.map((asset) => (
-                      <img class={`travel-stack-piece ${asset.className}`} src={asset.src} alt={asset.alt} data-draggable-travel draggable="false" />
-                    ))
+                            <div class="rc-blurb">
+                              {note.blurb.split("\n").filter(Boolean).map((paragraph) => <p>{paragraph}</p>)}
+                            </div>
+
+                            <div class="rc-cols rc-mono" aria-hidden="true">
+                              {receipt.cols.map((label) => <span>{label}</span>)}
+                            </div>
+
+                            {
+                              note.spots.length > 0 ? (
+                                <ol class="rc-items">
+                                  {note.spots.map((spot, spotIndex) => (
+                                    <li class="rc-line">
+                                      <span class="rc-num rc-mono" aria-hidden="true">{String(spotIndex + 1).padStart(2, "0")}</span>
+                                      <span class="rc-spot">{spot}</span>
+                                      <span class="rc-qty rc-mono" aria-hidden="true">{receipt.lines[spotIndex].qty}</span>
+                                      <span class="rc-price rc-mono" aria-hidden="true">
+                                        {receipt.lines[spotIndex].struck && <s>{receipt.lines[spotIndex].struck}</s>}
+                                        {receipt.lines[spotIndex].value}
+                                        {receipt.lines[spotIndex].note && <small>{receipt.lines[spotIndex].note}</small>}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              ) : (
+                                <p class="rc-none">nothing itemised yet.</p>
+                              )
+                            }
+
+                            <dl class="rc-sums rc-mono" aria-hidden="true">
+                              {receipt.sums.map((sum) => <div><dt>{sum.label}</dt><dd>{sum.value}</dd></div>)}
+                              <div class="rc-total"><dt>{receipt.total.label}</dt><dd>{receipt.total.value}</dd></div>
+                              {receipt.paid && <div class="rc-paid"><dt>{receipt.paid}</dt></div>}
+                            </dl>
+                            {receipt.stamp && <span class="rc-stamp rc-mono" aria-hidden="true">{receipt.stamp}</span>}
+
+                            <p class="rc-meta rc-mono" aria-hidden="true">
+                              <span>{receipt.detail}</span>
+                              <span>{ref}</span>
+                            </p>
+
+                            <div class="rc-barcode" aria-hidden="true">
+                              <svg viewBox="0 0 300 48" preserveAspectRatio="none">
+                                {bars.map((bar) => <rect x={bar.x} y="0" width={bar.w} height="48" />)}
+                              </svg>
+                              <span class="rc-mono">{note.city} · out, around &amp; about</span>
+                            </div>
+
+                            <footer class="rc-foot rc-mono">
+                              <p><strong>shambhavi sinha</strong></p>
+                              <p>{receipt.signoff}</p>
+                            </footer>
+                          </article>
+                        </li>
+                      );
+                    })
                   }
-                </div>
-                <div class="travel-note-deck" id="travel-note-deck">
-                  {
-                    travelNotes.map((note, index) => (
-                      (() => {
-                        const palette = travelNotePalettes[index % travelNotePalettes.length];
-                        const scatter = travelNoteScatter[index % travelNoteScatter.length];
-                        return (
-                      <section
-                        class="travel-note-card"
-                        data-city={note.city}
-                        data-index={index}
-                        data-draggable-travel
-                        style={`--travel-rotation:${scatter.rotation}deg;--travel-paper:${palette.paper};--travel-edge:${palette.edge};--travel-ink:${palette.ink};--travel-x:${scatter.x}px;--travel-y:${scatter.y}px;--travel-pin-x:${scatter.pinX}px;`}
-                      >
-                        <h3>{`Notes from ${note.city}`}</h3>
-                        <p>{note.blurb}</p>
-                        <ul class="travel-city-list">
-                          {note.spots.map((spot) => <li>{spot}</li>)}
-                        </ul>
-                      </section>
-                        );
-                      })()
-                    ))
-                  }
-                </div>
-              </div>
-            </article>
+                </ol>
+              ) : (
+                <p class="rc-empty">Notes from places are on their way.</p>
+              )
+            }
           </section>
         )
       }
 
       {
         world.special === "spotify-shelf" && (
-          <section class="music-shelf-section">
-            <article class="music-board panel">
-              {
-                spotifyShelf.length > 0 ? (
-                  <div class="music-groups">
-                    {
-                      spotifyAlbums.length > 0 && (
-                        <section class="music-group">
-                          <div class="music-group-head">
-                            <h2>Albums</h2>
-                          </div>
-                          <div class="music-grid">
-                            {
-                              spotifyAlbums.map((item) => (
-                                <a class="music-card" href={item.url} target="_blank" rel="noreferrer" style={`--album-label-image:url('${item.imageUrl}')`}>
-                                  <div class="music-card-art-wrap">
-                                    <div class="music-record" aria-hidden="true"></div>
-                                    <img class="music-card-art" src={item.imageUrl} alt={item.title} loading="lazy" />
-                                  </div>
-                                  <div class="music-card-copy">
-                                    <h2>{item.title}</h2>
-                                    <p>{item.artist}{item.year ? ` · ${item.year}` : ""}</p>
-                                  </div>
+          <section class="mx" aria-label="Music" data-music>
+            {
+              spotifyFeatured ? (
+                <Fragment>
+                  <article class={`mx-feature ${spotifyFeatured.typeLabel === "playlist" ? "mx-feature--cd" : "mx-feature--vinyl"}`} aria-labelledby="mx-feature-title" data-mx-feature>
+                    <a
+                      class={`mx-feature-art music-card ${spotifyFeatured.typeLabel === "playlist" ? "music-card--playlist" : ""}`}
+                      data-mx-feature-art
+                      href={spotifyFeatured.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open ${spotifyFeatured.title} on Spotify (opens in a new tab)`}
+                      style={`--album-label-image:url('${spotifyFeatured.imageUrl}')`}
+                    >
+                      {spotifyFeatured.typeLabel === "playlist" ? (
+                        <span class="music-card-art-wrap">
+                          <img class="music-card-art music-card-art--cd" src={spotifyFeatured.imageUrl} alt="" />
+                          <img class="music-card-overlay" src={cdCoverOverlayUrl} alt="" />
+                        </span>
+                      ) : (
+                        <span class="music-card-art-wrap">
+                          <span class="music-record"></span>
+                          <img class="music-card-art" src={spotifyFeatured.imageUrl} alt="" />
+                        </span>
+                      )}
+                    </a>
+                    <div class="mx-feature-copy">
+                      <p class="mx-label">on repeat</p>
+                      <h2 id="mx-feature-title" class="mx-feature-title" tabindex="-1" data-mx-feature-title>{spotifyFeatured.title}</h2>
+                      <p class="mx-feature-meta" data-mx-feature-meta>
+                        {[spotifyFeatured.artist, spotifyFeatured.year, spotifyFeatured.count].filter(Boolean).join(" · ")}
+                      </p>
+                      <p class="mx-feature-note" data-mx-feature-note hidden={!spotifyFeatured.note}>{spotifyFeatured.note}</p>
+                      <div class="mx-feature-actions">
+                        <button type="button" class="mx-play" data-mx-play={spotifyFeatured.embedUrl || ""} aria-controls="mx-player" aria-expanded="false" hidden={!spotifyFeatured.embedUrl}>
+                          <span aria-hidden="true">▶</span> play here
+                        </button>
+                      </div>
+                      <div class="mx-player" id="mx-player" data-mx-player hidden></div>
+                    </div>
+                  </article>
+
+                  {
+                    [
+                      { key: "albums", title: "records", items: spotifyAlbums },
+                      { key: "playlists", title: "mixes", items: spotifyPlaylists }
+                    ].filter((group) => group.items.length > 0).map((group) => {
+                      const shown = group.items.filter((item) => item !== spotifyFeatured).length;
+                      const unit = group.key === "albums" ? ["album", "albums"] : ["playlist", "playlists"];
+                      return (
+                      <section class={`mx-shelf mx-shelf--${group.key}`} aria-labelledby={`mx-${group.key}-title`} hidden={shown === 0} data-mx-shelf>
+                        <header class="mx-shelf-head">
+                          <h2 id={`mx-${group.key}-title`}>{group.title}</h2>
+                          <p data-mx-count data-one={unit[0]} data-many={unit[1]}>{shown} {shown === 1 ? unit[0] : unit[1]}</p>
+                        </header>
+                        <ul class="mx-grid">
+                          {
+                            group.items.map((item) => (
+                              <li hidden={item === spotifyFeatured}>
+                                <a
+                                  class={`mx-card music-card ${group.key === "playlists" ? "music-card--playlist" : ""}`}
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={`--album-label-image:url('${item.imageUrl}')`}
+                                  data-mx-card={group.key === "playlists" ? "playlist" : "album"}
+                                  data-mx-title={item.title}
+                                  data-mx-meta={[item.artist, item.year, item.count].filter(Boolean).join(" · ")}
+                                  data-mx-note={item.note || ""}
+                                  data-mx-embed={item.embedUrl || ""}
+                                  data-mx-image={item.imageUrl}
+                                >
+                                  {group.key === "playlists" ? (
+                                    <span class="music-card-art-wrap" aria-hidden="true">
+                                      <img class="music-card-art music-card-art--cd" src={item.imageUrl} alt="" loading="lazy" />
+                                      <img class="music-card-overlay" src={cdCoverOverlayUrl} alt="" loading="lazy" />
+                                    </span>
+                                  ) : (
+                                    <span class="music-card-art-wrap" aria-hidden="true">
+                                      <span class="music-record"></span>
+                                      <img class="music-card-art" src={item.imageUrl} alt="" loading="lazy" />
+                                    </span>
+                                  )}
+                                  <span class="mx-card-title">{item.title}</span>
+                                  <span class="mx-card-meta">{[item.artist, group.key === "playlists" ? item.count : item.year].filter(Boolean).join(" · ")}</span>
+                                  <span class="mx-visually-hidden" data-mx-hint> (opens in Spotify in a new tab)</span>
                                 </a>
-                              ))
-                            }
-                          </div>
-                        </section>
-                      )
-                    }
-                    {
-                      spotifyPlaylists.length > 0 && (
-                        <section class="music-group">
-                          <div class="music-group-head">
-                            <h2>Playlists</h2>
-                          </div>
-                          <div class="music-grid">
-                            {
-                              spotifyPlaylists.map((item) => (
-                                <a class="music-card music-card--playlist" href={item.url} target="_blank" rel="noreferrer" style={`--album-label-image:url('${item.imageUrl}')`}>
-                                  <div class="music-card-art-wrap">
-                                    <img class="music-card-art music-card-art--cd" src={item.imageUrl} alt={item.title} loading="lazy" />
-                                    <img class="music-card-overlay" src={cdCoverOverlayUrl} alt="" loading="lazy" aria-hidden="true" />
-                                  </div>
-                                  <div class="music-card-copy">
-                                    <h2>{item.title}</h2>
-                                    <p>{item.artist}{item.year ? ` · ${item.year}` : ""}</p>
-                                  </div>
-                                </a>
-                              ))
-                            }
-                          </div>
-                        </section>
-                      )
-                    }
-                  </div>
-                ) : (
-                  <div class="substack-feed-empty">
-                    <p>Add Spotify album or playlist links in <code>src/data/worlds.ts</code> to populate this shelf.</p>
-                  </div>
-                )
-              }
-            </article>
+                              </li>
+                            ))
+                          }
+                        </ul>
+                      </section>
+                      );
+                    })
+                  }
+                </Fragment>
+              ) : (
+                <p class="mx-empty">Add Spotify album or playlist links in <code>src/data/worlds.ts</code> to fill this shelf.</p>
+              )
+            }
           </section>
         )
       }
 
       {
         world.special === "substack-feed" && (
-          <section class="substack-feed-section chronology-shell">
+          <section class="typed" aria-label="Writing">
             {
-              substackFeed.posts.length > 0 ? (
-                <div class="chronology-list">
-                  {
-                    postsByYear.map(([year, posts]) => (
-                      <section class="chronology-year-group">
-                        {
+              writingPosts.length > 0 ? (
+                <Fragment>
+                  <div class="typed-desk">
+                  <div class="typed-machine">
+                    <a class="typed-sheet" href={writingPosts[0].link} target="_blank" rel="noreferrer" aria-label={`Latest: ${writingPosts[0].title}`}>
+                      <span class="typed-sheet-head" aria-hidden="true">
+                        <span>latest</span>
+                        <span>{(() => { const d = writingPosts[0].publishedAt ? new Date(writingPosts[0].publishedAt) : null; const r = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"]; return d && !Number.isNaN(d.valueOf()) ? `${d.getDate()}.${r[d.getMonth()]}.${d.getFullYear()}` : ""; })()}</span>
+                      </span>
+                      <span class="typed-sheet-title" aria-hidden="true" data-typed-text={writingPosts[0].title}>{writingPosts[0].title}</span>
+                      <span class="typed-sheet-foot" aria-hidden="true">{writingPosts[0].source} — read →</span>
+                    </a>
+                    <img class="typed-machine-body" src="/layers/typewriter-body.webp" alt="" draggable="false" />
+                  </div>
+
+                  <ol class="words-log-list">
+                    {
+                      postsByYear
+                        .map(([year, posts]) => [year, posts.filter((post) => post !== writingPosts[0])] as const)
+                        .filter(([, posts]) => posts.length > 0)
+                        .map(([year, posts]) =>
                           posts.map((post, index) => (
-                            <article class="chronology-entry">
-                              <div class="chronology-year">{index === 0 ? year : ""}</div>
-                              <div class="chronology-date">{post.publishedMonthDay || "Recent"}</div>
-                              <div class="chronology-main">
-                                <h3>{post.title}</h3>
-                                <p>{post.excerpt || "Read the full piece on Substack."}</p>
-                              </div>
-                              <a class="chronology-arrow" href={post.link} target="_blank" rel="noreferrer" aria-label={`Read ${post.title} on Substack`}>
-                                →
+                            <li class={index === 0 ? "words-log-row words-log-row--first" : "words-log-row"}>
+                              <a class="words-log-link" href={post.link} target="_blank" rel="noreferrer">
+                                <span class="words-log-year">{index === 0 ? year : ""}</span>
+                                <span class="words-log-date">{post.publishedMonthDay || "Recent"}</span>
+                                <span class="words-log-main">
+                                  <span class="words-log-title">{post.title}</span>
+                                  <span class="words-log-meta">
+                                    {post.source && <span class="words-log-stamp">{post.source}</span>}
+                                    {post.excerpt && <span>{post.excerpt}</span>}
+                                  </span>
+                                </span>
+                                <span class="words-log-arrow" aria-hidden="true">→</span>
                               </a>
-                            </article>
+                            </li>
                           ))
-                        }
-                      </section>
-                    ))
-                  }
-                </div>
+                        )
+                    }
+                  </ol>
+                  </div>
+
+                  <script is:inline>
+                    (() => {
+                      const line = document.querySelector("[data-typed-text]");
+                      if (!line || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                      const text = line.dataset.typedText;
+                      line.textContent = "";
+                      line.classList.add("is-typing");
+                      let i = 0;
+                      const tick = () => {
+                        line.textContent = text.slice(0, ++i);
+                        if (i < text.length) window.setTimeout(tick, 38 + Math.random() * 70);
+                        else line.classList.remove("is-typing");
+                      };
+                      window.setTimeout(tick, 450);
+                    })();
+                  </script>
+                </Fragment>
               ) : (
-                <div class="substack-feed-empty">
-                  <p>{substackFeed.error || "No published posts were found in the feed yet."}</p>
-                </div>
+                <p class="typed-empty">{substackFeed.error || "Nothing typed up yet."}</p>
               )
             }
 
             {
               substackFeed.publicationUrl && (
-                <div class="chronology-footer-link">
-                  <a
-                    class="secondary-link-pill"
-                    href={substackFeed.publicationUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Visit full archive
-                  </a>
-                </div>
+                <p class="typed-archive">
+                  <a href={substackFeed.publicationUrl} target="_blank" rel="noreferrer">the full archive, on Substack ↗</a>
+                </p>
               )
             }
           </section>
@@ -952,25 +2964,17 @@ const postsByYear = Array.from(
 
       {
         world.special === "chance-postcards" && (
-          <section class="postcards-section">
-            <article class="panel postcard-board-panel postcard-board-primary postcard-board-hero">
-              <div class="postcard-board-head postcard-board-head-centered">
-                <div>
-                  <span class="panel-label">Postcards</span>
-                  <p>Swipe or slide through browser-saved notes plus a few seeded cards inspired by the original feature.</p>
-                </div>
-                <div class="postcard-carousel-controls">
-                  <button type="button" class="secondary-button postcard-nav" id="postcards-prev" aria-label="View previous postcards">Previous</button>
-                  <button type="button" class="secondary-button postcard-nav" id="postcards-next" aria-label="View next postcards">Next</button>
-                </div>
-              </div>
-              <div class="postcards-board postcards-board-hero" id="postcards-board"></div>
-            </article>
+          <section class="postcards-section postcards-section--sendanote" aria-labelledby="sendanote-title">
+            <div class="postcards-layout postcards-layout--sendanote">
+              <aside class="postcard-sidecard">
+                <header class="postcard-sidecard-intro">
+                  <h1 id="sendanote-title">{world.title}</h1>
+                  <p>{world.heroTitle}</p>
+                </header>
 
-            <div class="postcards-layout">
-              <article class="panel postcard-form-panel">
-                <span class="panel-label">Send a Postcard</span>
-                <form class="postcard-form" id="postcard-form">
+                <div class="postcard-sidecard-form">
+                  <span class="panel-label">Send a postcard</span>
+                  <form class="postcard-form" id="postcard-form">
                   <label>
                     <span>Your name</span>
                     <input type="text" name="author" maxlength="40" placeholder="Shambhavi, a friend, a passing traveler" required />
@@ -991,16 +2995,58 @@ const postsByYear = Array.from(
                     <button type="submit" class="action-button">Send postcard</button>
                     <button type="button" class="secondary-button" id="shuffle-postcards">Shuffle stack</button>
                   </div>
-                  <p class="form-note" id="postcard-feedback">A few seeded postcards are already waiting below.</p>
-                </form>
-              </article>
+                    <p class="form-note" id="postcard-feedback">{world.lede}</p>
+                  </form>
+                </div>
+              </aside>
+
+              <section class="postcard-gallery" aria-labelledby="postcards-gallery-title">
+                <header class="postcard-gallery-head">
+                  <div>
+                    <h2 id="postcards-gallery-title">Notes that made it here.</h2>
+                  </div>
+                </header>
+                <div class="postcards-board postcards-board--sendanote" id="postcards-board"></div>
+              </section>
             </div>
           </section>
         )
       }
 
       {
-        world.special !== "chance-postcards" && world.special !== "substack-feed" && world.special !== "spotify-shelf" && world.special !== "travel-scrapbook" && world.special !== "photo-film" && world.special !== "reading-log" && world.special !== "about-profile" && (
+        world.special === "research-log" && (
+          <section class="research-log" aria-label="Research paper log">
+            <header class="research-log-head">
+              <p>Paper log</p>
+              <span>{String(world.researchPapers?.length ?? 0).padStart(2, "0")} saved</span>
+            </header>
+
+            <ol class="research-log-list">
+              {
+                world.researchPapers?.map((paper, index) => (
+                  <li>
+                    <article class="research-paper">
+                      <span class="research-paper-index">{String(index + 1).padStart(2, "0")}</span>
+                      <div>
+                        <p class="research-paper-meta">{paper.author} · {paper.year}</p>
+                        <h2>{paper.title}</h2>
+                      </div>
+                      {
+                        paper.url && (
+                          <a href={paper.url} target="_blank" rel="noreferrer">Read paper <span aria-hidden="true">↗</span></a>
+                        )
+                      }
+                    </article>
+                  </li>
+                ))
+              }
+            </ol>
+          </section>
+        )
+      }
+
+      {
+        world.special !== "chance-postcards" && world.special !== "research-log" && world.special !== "substack-feed" && world.special !== "spotify-shelf" && world.special !== "travel-scrapbook" && world.special !== "photo-film" && world.special !== "reading-log" && world.special !== "articles" && world.special !== "about-profile" && world.special !== "art-wall" && world.special !== "art-collage" && world.special !== "paintings-papers" && (
           <section class="page-grid">
             <div class="stack">
               {
@@ -1048,21 +3094,15 @@ const postsByYear = Array.from(
         )
       }
 
-      {
-        world.special !== "about-profile" && (
-          <nav class="section-nav">
-            <a href={`/pages/${nextWorld.slug}`}>Next: {nextWorld.title}</a>
-            <a href="/worlds">All worlds</a>
-          </nav>
-        )
-      }
         </Fragment>
       )
     }
+    {world.slug !== "contact" && world.special !== "about-profile" && <SiteFooter />}
   </main>
 
-  {world.special === "chance-postcards" && <script is:inline src="/scripts/chance-postcards.js"></script>}
-  {world.special === "photo-film" && <script is:inline src="/scripts/photos-film.js"></script>}
-  {world.special === "travel-scrapbook" && <script is:inline src="/scripts/travel-notes.js"></script>}
-  {world.special === "travel-scrapbook" && <script is:inline src="/scripts/travel-draggable.js"></script>}
+  {world.slug === "contact" && showGuestbook && <script is:inline src={`/scripts/notes.js?v=${buildStamp}`} defer></script>}
+  {world.special === "spotify-shelf" && <script is:inline src={`/scripts/music.js?v=${buildStamp}`} defer></script>}
+  {world.special === "photo-film" && <script is:inline src={`/scripts/photos-film.js?v=${buildStamp}`}></script>}
+  {/* touch screens: whatever is mid-screen gets the hover treatment */}
+  <script is:inline src={`/scripts/touch-focus.js?v=${buildStamp}`} defer></script>
 </BaseLayout>

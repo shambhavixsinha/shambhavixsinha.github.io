@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import { inspiration } from "../../data/inspiration";
+import "../../../tokens.css";
+import "../../styles/contact.css";
+import "../../styles/inspiration.css";
+
+const sections = inspiration.filter((section) => section.entries.length > 0);
+---
+
+<BaseLayout title="inspiration. shambhavi sinha." bodyClass="page-body">
+  <main class="page-shell standard-page-shell">
+    <SiteHeader />
+
+    <header class="page-header">
+      <h1 class="page-title">inspiration</h1>
+      <p class="page-lede">The places and people this website borrows from.</p>
+    </header>
+
+    <div class="inspo">
+      {
+        sections.map((section, index) => (
+          <section class="inspo-section" aria-labelledby={`inspo-${index}`}>
+            <h2 id={`inspo-${index}`} class="inspo-label">{section.title}</h2>
+            <ul class="inspo-list">
+              {
+                section.entries.map((entry) => (
+                  <li>
+                    {entry.url ? (
+                      <a class="inspo-name" href={entry.url} target="_blank" rel="noreferrer">
+                        {entry.name} <span aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      <span class="inspo-name">{entry.name}</span>
+                    )}
+                    {entry.note && <span class="inspo-note">{entry.note}</span>}
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+        ))
+      }
+
+      <p class="inspo-back"><a href="/pages/about-me/">← back to about me</a></p>
+    </div>
+
+    <SiteFooter />
+  </main>
+</BaseLayout>

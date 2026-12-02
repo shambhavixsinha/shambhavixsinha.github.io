@@ -1,0 +1,682 @@
+/* Guestbook on /pages/contact: a postcard to write on, and a wall of approved notes.
+   Black and white like the rest of the site; the dove stamp colours in on hover. */
+
+.notes {
+  --hand: "Reenie Beanie", "Bradley Hand", "Segoe Print", cursive;
+  --note-ink: #111;
+  --note-paper: #fbfaf6;
+  --note-rule: rgba(17, 17, 17, 0.14);
+  width: min(100%, 72rem);
+  margin: clamp(3rem, 8vw, 6rem) auto clamp(3rem, 6vw, 4.5rem);
+  color: var(--note-ink);
+}
+
+.note-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- heading ---------- */
+
+.notes-head {
+  max-width: 36rem;
+  margin: 0 auto clamp(1.75rem, 4vw, 2.5rem);
+  text-align: center;
+}
+
+.notes-label {
+  display: inline-block;
+  margin: 0 0 0.9rem;
+  padding: 0.22rem 0.6rem;
+  background: var(--note-ink);
+  color: #fff;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+
+.notes-head h2 {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(2.3rem, 5.5vw, 3.6rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.notes-dek {
+  margin: 0.9rem auto 0;
+  max-width: 30rem;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: #555;
+}
+
+/* ---------- the postcard you write on ---------- */
+
+.note-postcard-wrap {
+  width: min(100%, 52rem);
+  margin: 0 auto;
+}
+
+.note-postcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas:
+    "message address"
+    "foot foot";
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.07) 0.6px, transparent 0.9px) 0 0 / 9px 9px,
+    var(--note-paper);
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow:
+    0 1.4rem 2.6rem -1.4rem rgba(0, 0, 0, 0.32),
+    0 0.2rem 0.6rem rgba(0, 0, 0, 0.06);
+  rotate: -0.6deg;
+  transition: rotate 0.4s ease, transform 0.6s cubic-bezier(0.55, 0, 0.75, 0.2), opacity 0.5s ease;
+}
+
+.note-postcard:focus-within { rotate: 0deg; }
+
+.note-postcard.is-sending {
+  transform: translateY(-2.5rem) rotate(4deg) scale(0.94);
+  opacity: 0;
+}
+
+.note-postcard-message {
+  grid-area: message;
+  position: relative;
+  padding: clamp(1.4rem, 3vw, 2rem) clamp(1.2rem, 3vw, 2rem) 0.6rem;
+  border-right: 1px solid var(--note-rule);
+  margin: clamp(1.2rem, 2.5vw, 1.6rem) 0 0;
+}
+
+.note-postcard-message textarea {
+  display: block;
+  width: 100%;
+  min-height: 11.5rem;
+  padding: 0;
+  border: 0;
+  resize: none;
+  background: repeating-linear-gradient(transparent 0 calc(2.05rem - 1px), var(--note-rule) calc(2.05rem - 1px) 2.05rem);
+  background-attachment: local;
+  color: var(--note-ink);
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.18rem;
+  font-style: italic;
+  line-height: 2.05rem;
+  outline: none;
+}
+
+.note-postcard-message textarea::placeholder { color: #9a9a9a; }
+
+.note-count {
+  margin: 0.4rem 0 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: #999;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.note-count.is-near { color: var(--note-ink); }
+
+.note-postcard-address {
+  grid-area: address;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.15rem;
+  padding: clamp(1.2rem, 2.5vw, 1.6rem) clamp(1.2rem, 3vw, 2rem) 1rem;
+  min-height: 15rem;
+}
+
+.note-stamp {
+  position: absolute;
+  top: clamp(1rem, 2.5vw, 1.4rem);
+  right: clamp(1rem, 2.5vw, 1.4rem);
+  display: grid;
+  place-items: center;
+  width: 4.8rem;
+  height: 5.6rem;
+  padding: 0.45rem;
+  background: #fff;
+  --perf: radial-gradient(circle at 50% 50%, transparent 0.24rem, #000 0.26rem);
+  mask:
+    var(--perf) 0 0 / 0.7rem 0.7rem round,
+    linear-gradient(#000, #000) center / calc(100% - 0.7rem) calc(100% - 0.7rem) no-repeat;
+  filter: drop-shadow(0 0.15rem 0.25rem rgba(0, 0, 0, 0.18));
+  rotate: 3deg;
+}
+
+.note-stamp img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #eceae4;
+  filter: grayscale(1) contrast(1.05);
+  transition: filter 0.4s ease;
+}
+
+.note-postcard:hover .note-stamp img, .note-postcard.is-lit .note-stamp img { filter: none; }
+
+.note-postmark {
+  position: absolute;
+  top: clamp(2rem, 4vw, 2.6rem);
+  right: clamp(3.6rem, 7vw, 4.4rem);
+  width: 7.5rem;
+  rotate: -14deg;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.note-line {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  align-items: end;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--note-rule);
+}
+
+.note-line span {
+  padding-bottom: 0.35rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  color: #888;
+}
+
+.note-line input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--note-ink);
+  font-family: var(--hand);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  outline: none;
+}
+
+.note-line input::placeholder {
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 0.92rem;
+  font-style: italic;
+  color: #aaa;
+}
+
+.note-line:focus-within { border-bottom-color: var(--note-ink); }
+
+.note-postcard [aria-invalid="true"]::placeholder { color: #111; }
+.note-line:has([aria-invalid="true"]) { border-bottom: 1.5px solid var(--note-ink); }
+.note-line:has([aria-invalid="true"]) span { color: var(--note-ink); }
+.note-postcard-message:has([aria-invalid="true"]) textarea::placeholder { color: #111; }
+
+.note-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.note-postcard-foot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem clamp(1.2rem, 3vw, 2rem) clamp(1.1rem, 2.5vw, 1.4rem);
+  border-top: 1px solid var(--note-rule);
+}
+
+.note-status {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #777;
+}
+
+.note-status:empty { display: none; }
+
+.note-postcard-foot { justify-content: flex-end; }
+.note-postcard-foot:has(.note-status:not(:empty)) { justify-content: space-between; }
+
+.note-status[data-tone="error"] {
+  padding: 0.2rem 0.55rem;
+  background: var(--note-ink);
+  color: #fff;
+}
+
+.note-send,
+.note-again,
+.notes-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--note-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 0.35rem 0.8rem rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.note-send:hover:not(:disabled),
+.note-again:hover,
+.notes-more:hover { transform: translateY(-2px); }
+
+.note-send:disabled { opacity: 0.55; cursor: progress; }
+
+.note-send:focus-visible,
+.note-again:focus-visible,
+.notes-more:focus-visible,
+.note-card-name:focus-visible {
+  outline: 2px solid var(--note-ink);
+  outline-offset: 3px;
+}
+
+/* ---------- after sending ---------- */
+
+.note-sent {
+  padding: clamp(2.2rem, 5vw, 3.2rem) clamp(1.5rem, 4vw, 3rem);
+  text-align: center;
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.07) 0.6px, transparent 0.9px) 0 0 / 9px 9px,
+    var(--note-paper);
+  border: 1px dashed rgba(17, 17, 17, 0.25);
+  outline: none;
+  animation: note-in 0.5s ease both;
+}
+
+.note-sent[hidden] { display: none; }
+
+.note-sent-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--hand);
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.note-sent p:not(.note-sent-title) {
+  margin: 0 0 1.4rem;
+  color: #555;
+  font-size: 0.95rem;
+}
+
+.note-again {
+  background: transparent;
+  color: var(--note-ink);
+  box-shadow: inset 0 0 0 1px var(--note-ink);
+}
+
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(0.8rem); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- the wall ---------- */
+
+.notes-wall {
+  margin-top: clamp(3rem, 7vw, 4.5rem);
+}
+
+.notes-wall-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: clamp(1.4rem, 3vw, 2rem);
+  border-bottom: 1px solid rgba(17, 17, 17, 0.18);
+}
+
+.notes-wall-head h3 {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.notes-wall-head p {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: #777;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- a postcard ---------- */
+
+.note-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  min-height: 15rem;
+  padding: 1.4rem 1.3rem 1.3rem 1.5rem;
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.06) 0.6px, transparent 0.9px) 0 0 / 9px 9px,
+    var(--note-paper);
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  border-radius: 3px;
+  box-shadow: 0 1rem 1.8rem -1.1rem rgba(0, 0, 0, 0.32), 0 0.15rem 0.4rem rgba(0, 0, 0, 0.05);
+  rotate: var(--tilt, 0deg);
+  transition: rotate 0.3s ease, transform 0.3s ease;
+  animation: note-in 0.45s ease both;
+}
+
+.note-card:hover, .note-card.is-lit { rotate: 0deg; transform: translateY(-3px); }
+
+/* the dividing line down the middle of the back of a postcard */
+.note-card-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-right: 1.2rem;
+  border-right: 1px solid rgba(17, 17, 17, 0.22);
+  min-width: 0;
+}
+
+.note-card-message {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.08rem;
+  font-style: italic;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.note-card-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 11rem;
+  padding-left: 1.1rem;
+}
+
+.note-card-stamp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 3.9rem;
+  height: 4.6rem;
+  padding: 0.4rem;
+  background: #fff;
+  --perf: radial-gradient(circle at 50% 50%, transparent 0.2rem, #000 0.22rem);
+  -webkit-mask:
+    var(--perf) 0 0 / 0.6rem 0.6rem round,
+    linear-gradient(#000, #000) center / calc(100% - 0.6rem) calc(100% - 0.6rem) no-repeat;
+  mask:
+    var(--perf) 0 0 / 0.6rem 0.6rem round,
+    linear-gradient(#000, #000) center / calc(100% - 0.6rem) calc(100% - 0.6rem) no-repeat;
+  filter: drop-shadow(0 0.1rem 0.2rem rgba(0, 0, 0, 0.18));
+  rotate: 4deg;
+}
+
+.note-card-stamp img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #ecebe6;
+  filter: grayscale(1) contrast(1.05);
+  transition: filter 0.4s ease;
+}
+
+.note-card:hover .note-card-stamp img, .note-card.is-lit .note-card-stamp img { filter: none; }
+
+/* round postmark, overlapping the stamp */
+.note-card-mark {
+  position: absolute;
+  top: 1.4rem;
+  right: 2.6rem;
+  display: grid;
+  place-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border: 1.5px solid rgba(17, 17, 17, 0.45);
+  border-radius: 50%;
+  font-size: 0.55rem;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  color: rgba(17, 17, 17, 0.6);
+  rotate: -14deg;
+  pointer-events: none;
+}
+
+.note-card-mark span:last-child { font-weight: 700; }
+
+/* wavy cancellation lines trailing off the postmark */
+.note-card-mark::after {
+  content: "";
+  position: absolute;
+  left: -2.4rem;
+  top: 50%;
+  width: 2.3rem;
+  height: 1.3rem;
+  translate: 0 -50%;
+  background: repeating-linear-gradient(transparent 0 0.28rem, rgba(17, 17, 17, 0.35) 0.28rem 0.36rem);
+  -webkit-mask: radial-gradient(1.2rem 0.5rem at 50% 50%, #000, transparent);
+  mask: radial-gradient(1.2rem 0.5rem at 50% 50%, #000, transparent);
+}
+
+.note-card-lines {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.note-card-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.2);
+}
+
+.note-card-line-label {
+  flex: none;
+  width: 2.2rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  color: #888;
+}
+
+.note-card-hand {
+  min-width: 0;
+  font-family: var(--hand);
+  font-size: 1.45rem;
+  line-height: 1.05;
+  color: var(--note-ink);
+  overflow-wrap: anywhere;
+}
+
+a.note-card-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a.note-card-name::after { content: " ↗"; font-family: var(--body-font, sans-serif); font-size: 0.7rem; }
+
+/* your reply, like a line added in a different pen */
+.note-card-reply {
+  margin-top: auto;
+  padding: 0.6rem 0.7rem;
+  background: #fff;
+  border-left: 2px solid var(--note-ink);
+}
+
+.note-card-reply-label {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  padding: 0.1rem 0.4rem;
+  background: var(--note-ink);
+  color: #fff;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+
+.note-card-reply p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #333;
+}
+
+.note-card.is-pending {
+  border: 1px dashed rgba(17, 17, 17, 0.4);
+  box-shadow: none;
+}
+
+.note-card-pending {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid rgba(17, 17, 17, 0.3);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: #666;
+}
+
+.note-card.is-skeleton {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 0.6rem;
+  min-height: 15rem;
+  animation: note-pulse 1.4s ease-in-out infinite;
+}
+
+.note-card.is-skeleton span {
+  height: 0.75rem;
+  background: #ececea;
+}
+
+.note-card.is-skeleton span:nth-child(2) { width: 80%; }
+.note-card.is-skeleton span:nth-child(3) { width: 40%; }
+
+@keyframes note-pulse {
+  50% { opacity: 0.55; }
+}
+
+@media (max-width: 520px) {
+  .note-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+    padding: 1.2rem;
+  }
+
+  .note-card-left {
+    padding-right: 0;
+    padding-bottom: 1rem;
+    border-right: 0;
+    border-bottom: 1px solid rgba(17, 17, 17, 0.22);
+  }
+
+  .note-card-right {
+    min-height: 0;
+    padding-left: 0;
+    padding-top: 5.2rem;
+  }
+}
+
+.notes-empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.15rem;
+  font-style: italic;
+  color: #666;
+}
+
+.notes-more {
+  display: flex;
+  margin: 0.5rem auto 0;
+  background: transparent;
+  color: var(--note-ink);
+  box-shadow: inset 0 0 0 1px var(--note-ink);
+}
+
+.notes-more[hidden] { display: none; }
+
+/* ---------- small screens: the postcard stands up ---------- */
+
+@media (max-width: 680px) {
+  .note-postcard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "address"
+      "message"
+      "foot";
+    rotate: 0deg;
+  }
+
+  .note-postcard-message {
+    margin: 0;
+    border-right: 0;
+    border-top: 1px solid var(--note-rule);
+    padding-top: 1.2rem;
+  }
+
+  .note-postcard-address {
+    min-height: 0;
+    padding-top: 7.2rem;
+  }
+
+  .note-stamp { right: 1rem; }
+  .note-postmark { right: 3.4rem; top: 1.6rem; width: 6.5rem; }
+
+  .note-postcard-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .note-send { justify-content: center; }
+  .note-status:empty { display: none; }
+
+.note-postcard-foot { justify-content: flex-end; }
+.note-postcard-foot:has(.note-status:not(:empty)) { justify-content: space-between; }
+
+.note-status[data-tone="error"] { align-self: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-postcard,
+  .note-card,
+  .note-sent { transition: none; animation: none; }
+  .note-card.is-skeleton { animation: none; }
+}
+
+.note-postcard[hidden] { display: none; }

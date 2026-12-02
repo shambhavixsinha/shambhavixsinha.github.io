@@ -17,14 +17,25 @@ body {
 
 .contact-sheet {
   position: relative;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: block;
   min-height: 100svh;
   padding: clamp(var(--space-contact-lg), 4vw, var(--space-contact-xl));
   color: var(--color-contact-ink);
   background: transparent;
   font-family: var(--font-contact-body);
   isolation: isolate;
+}
+
+.contact-sheet > .postcards-section--sendanote { width: min(100%, 78rem); }
+
+.standard-page-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.standard-page-shell > .contact-footer {
+  margin-block-start: auto;
 }
 
 .contact-nav,
@@ -39,7 +50,6 @@ body {
 .contact-nav {
   align-items: center;
   padding-block-end: var(--space-contact-md);
-  border-block-end: var(--rule-contact-thin) solid var(--color-contact-rule);
 }
 
 .contact-wordmark {
@@ -48,22 +58,6 @@ body {
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.035em;
-}
-
-.contact-nav-links {
-  display: flex;
-  align-items: center;
-  gap: var(--space-contact-lg);
-}
-
-.contact-nav-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  border-block-end: var(--rule-contact-thin) solid transparent;
-  color: var(--color-contact-muted);
-  font-size: var(--text-contact-sm);
-  white-space: nowrap;
 }
 
 .contact-layout {
@@ -152,8 +146,7 @@ body {
   gap: var(--space-contact-xs) var(--space-contact-lg);
 }
 
-.contact-links a,
-.contact-footer a {
+.contact-links a {
   width: fit-content;
   min-height: 2.75rem;
   display: inline-flex;
@@ -176,7 +169,6 @@ body {
   flex-wrap: wrap;
   gap: var(--space-contact-md);
   padding-block-start: var(--space-contact-md);
-  border-block-start: var(--rule-contact-thin) solid var(--color-contact-rule);
   color: var(--color-contact-muted);
   font-size: var(--text-contact-sm);
 }
@@ -186,27 +178,21 @@ body {
 }
 
 .contact-wordmark:focus-visible,
-.contact-nav-links a:focus-visible,
 .contact-email:focus-visible,
-.contact-links a:focus-visible,
-.contact-footer a:focus-visible {
+.contact-links a:focus-visible {
   outline: 2px solid var(--color-contact-focus);
   outline-offset: var(--space-contact-2xs);
 }
 
 .contact-wordmark:active,
-.contact-nav-links a:active,
 .contact-email:active,
-.contact-links a:active,
-.contact-footer a:active {
+.contact-links a:active {
   transform: translateY(1px);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .contact-nav-links a:hover,
   .contact-email:hover,
-  .contact-links a:hover,
-  .contact-footer a:hover {
+  .contact-links a:hover {
     border-color: var(--color-contact-ink);
   }
 }
@@ -255,4 +241,15 @@ body {
     animation: none;
     transition: none;
   }
+}
+
+/* The contact page is short now: keep the footer (the row of icons) at the
+   bottom of the screen instead of floating under the links. */
+.contact-sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-sheet > .contact-footer {
+  margin-block-start: auto;
 }

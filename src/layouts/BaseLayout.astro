@@ -1,10 +1,13 @@
 ---
+import { buildStamp } from "../utils/version";
 interface Props {
   title: string;
   bodyClass?: string;
 }
 
 const { title, bodyClass = "" } = Astro.props;
+// A build made with PRIVATE_PREVIEW=1 (for sharing an unlisted draft) asks search engines to stay away.
+const privatePreview = Boolean(process.env.PRIVATE_PREVIEW);
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -12,13 +15,17 @@ const { title, bodyClass = "" } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
+    {privatePreview && <meta name="robots" content="noindex, nofollow" />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Reenie+Beanie&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles/site.css" />
+    <link rel="stylesheet" href={`/styles/site.css?v=${buildStamp}`} />
+    <link rel="stylesheet" href={`/styles/lightbox.css?v=${buildStamp}`} />
+    <script is:inline src={`/scripts/lightbox.js?v=${buildStamp}`} defer></script>
+    <slot name="head" />
   </head>
   <body class={bodyClass}>
     <slot />

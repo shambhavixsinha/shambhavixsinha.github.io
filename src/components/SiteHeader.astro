@@ -1,0 +1,13 @@
+---
+interface Props {
+  className?: string;
+}
+
+const { className = "" } = Astro.props;
+---
+
+<nav class:list={["contact-nav", "site-nav", className]} aria-label="Site navigation">
+  <a class="contact-wordmark" href="/" aria-label="shambhavi sinha — homepage">
+    shambhavi sinha.
+  </a>
+</nav>

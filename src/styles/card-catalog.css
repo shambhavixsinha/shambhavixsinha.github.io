@@ -1,0 +1,354 @@
+/* Reading log as a card catalog. A small oak cabinet of drawers, each one
+   labelled in pencil with the first and last author inside. Open a drawer and
+   its cards stand in the tray beside it: an index card per book, typed like a
+   library author card, with letter guides between authors. Same rule as the
+   rest of the site: everything is black and white until you reach for it. */
+
+.cc {
+  --cc-ink: #161616;
+  --cc-type: "Courier Prime", "Courier New", ui-monospace, monospace;
+  --cc-hand: "Reenie Beanie", "Bradley Hand", "Segoe Print", cursive;
+  --cc-oak: #b07f45;
+  --cc-oak-dark: #7a5328;
+  --cc-brass: linear-gradient(160deg, #f6e7ad 0%, #c9a24a 38%, #f1dc8e 55%, #94701f 100%);
+  --cc-card: #fbf9f2;
+  --strip: 3.35rem;   /* how much of each card shows above the one in front */
+  --tab-h: 1.35rem;   /* guide tabs */
+  color: var(--cc-ink);
+}
+
+.cc .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cc-room {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 3.5rem);
+  align-items: start;
+}
+
+@media (min-width: 56rem) {
+  .cc-room { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); }
+}
+
+/* ---------- the cabinet ---------- */
+
+.cc-cabinet,
+.cc-front,
+.cc-tray {
+  --grain:
+    repeating-linear-gradient(92deg, rgba(60, 35, 10, 0) 0 9px, rgba(60, 35, 10, 0.07) 9px 10px, rgba(60, 35, 10, 0) 10px 23px),
+    repeating-linear-gradient(88deg, rgba(255, 240, 210, 0) 0 31px, rgba(255, 240, 210, 0.08) 31px 33px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.12));
+}
+
+.cc-cabinet {
+  position: relative;
+  padding: clamp(0.6rem, 1.4vw, 0.9rem);
+  background: var(--grain), var(--cc-oak-dark);
+  border-radius: 3px 3px 0 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    0 1.6rem 1.8rem -1.2rem rgba(0, 0, 0, 0.45);
+  filter: grayscale(1) contrast(1.05);
+  transition: filter 0.5s ease;
+}
+
+.cc-cabinet:hover,
+.cc-cabinet:focus-within { filter: none; }
+
+.cc-plinth {
+  position: absolute;
+  left: -0.5rem;
+  right: -0.5rem;
+  bottom: -0.85rem;
+  height: 0.85rem;
+  background: var(--grain), #5b3c1b;
+  border-radius: 0 0 2px 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.cc-drawers {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: clamp(0.45rem, 1vw, 0.6rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 34rem) {
+  .cc-drawers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.cc-front {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.55rem;
+  width: 100%;
+  aspect-ratio: 1.9;
+  padding: 0.9rem 0.6rem 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--grain), var(--cc-oak);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.12),
+    inset 0 2px 0 rgba(255, 255, 255, 0.22);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.cc-front:hover { transform: translateY(-1px); }
+
+/* the open drawer is out of the cabinet, so its slot shows as an empty recess */
+.cc-front[aria-expanded="true"] {
+  background: linear-gradient(180deg, #1c120a, #3a2815 75%, #4a331a);
+  box-shadow: inset 0 0.6rem 1rem rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  cursor: default;
+}
+
+.cc-front[aria-expanded="true"] > * { opacity: 0; }
+.cc-front[aria-expanded="true"]:hover { transform: none; }
+
+.cc-front:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+.cc-holder {
+  display: block;
+  min-width: 62%;
+  max-width: 94%;
+  padding: 3px;
+  border-radius: 2px;
+  background: var(--cc-brass);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.cc-label {
+  display: block;
+  padding: 0.15rem 0.3rem 0.05rem;
+  background: #fbf9f2;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  font-family: var(--cc-hand);
+  font-size: clamp(1.15rem, 1.9vw, 1.45rem);
+  text-align: center;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-pull {
+  display: block;
+  width: 2.6rem;
+  height: 0.8rem;
+  border-radius: 0 0 1.3rem 1.3rem / 0 0 0.8rem 0.8rem;
+  background: var(--cc-brass);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.cc-rod {
+  position: absolute;
+  left: 50%;
+  bottom: 0.45rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: -0.275rem;
+  border-radius: 50%;
+  background: var(--cc-brass);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- the open drawer ---------- */
+
+.cc-trays { min-width: 0; }
+
+.cc-tray {
+  position: relative;
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  padding: 0.7rem 0.75rem 0;
+  background: var(--grain), #9c7038;
+  border-radius: 2px 2px 0 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3), inset 0 0.8rem 1.2rem -0.6rem rgba(0, 0, 0, 0.55);
+  filter: grayscale(1) contrast(1.05);
+  transition: filter 0.5s ease;
+}
+
+.cc-tray[hidden] { display: none; }
+.cc-tray:hover,
+.cc-tray:focus-within { filter: none; }
+
+.cc-file {
+  container-type: inline-size;
+  margin: 0;
+  padding: var(--tab-h) 0 0;
+  list-style: none;
+}
+
+/* Every card is 3 × 5. Each one stands in front of the last, so only the top
+   strip of the cards behind shows; the front card shows whole. */
+.cc-slot,
+.cc-guide {
+  position: relative;
+  height: 60cqi;
+  margin-top: calc(var(--strip) - 60cqi);
+}
+
+.cc-slot:first-child,
+.cc-guide:first-child { margin-top: 0; }
+
+/* a guide needs room above it for its tab */
+.cc-slot + .cc-guide { margin-top: calc(var(--strip) + var(--tab-h) - 60cqi); }
+.cc-guide + .cc-slot { margin-top: calc(0.75rem - 60cqi); }
+
+.cc-guide {
+  background: #e9e4d6;
+  border-radius: 2px;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.12), 0 -0.25rem 0.5rem -0.3rem rgba(0, 0, 0, 0.3);
+}
+
+.cc-guide-tab {
+  position: absolute;
+  top: calc(var(--tab-h) * -1 + 1px);
+  left: calc(6% + var(--tab, 0) * 30%);
+  width: 26%;
+  height: var(--tab-h);
+  border-radius: 4px 4px 0 0;
+  background: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: var(--tab-h);
+  text-align: center;
+}
+
+.cc-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 0.4rem;
+  align-content: start;
+  padding: 0.5rem 0.9rem 0;
+  border-radius: 2px;
+  background:
+    linear-gradient(transparent calc(var(--strip) - 0.35rem), rgba(196, 48, 43, 0.55) 0 calc(var(--strip) - 0.28rem), transparent 0) no-repeat,
+    repeating-linear-gradient(transparent 0 calc(1.35rem - 1px), rgba(56, 96, 170, 0.22) 0 1.35rem) 0 calc(var(--strip) + 0.2rem) / 100% 100% no-repeat,
+    var(--cc-card);
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.1), 0 -0.3rem 0.6rem -0.35rem rgba(0, 0, 0, 0.35);
+  color: var(--cc-ink);
+  font-family: var(--cc-type);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  filter: grayscale(1);
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease, box-shadow 0.3s ease;
+}
+
+.cc-card:hover,
+.cc-card:focus-visible { transform: translateY(-0.45rem); filter: none; outline: none; }
+
+/* pulled up out of the file to read */
+.cc-card.is-out {
+  z-index: 10;
+  transform: translateY(-1.1rem) rotate(-0.6deg);
+  filter: none;
+  box-shadow: 0 1.2rem 1.6rem -0.6rem rgba(0, 0, 0, 0.45);
+}
+
+.cc-call { grid-row: 1; grid-column: 1; font-weight: 700; letter-spacing: 0.06em; }
+.cc-no { grid-row: 1; grid-column: 3; color: #555; }
+.cc-heading { grid-row: 1; grid-column: 2; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cc-title {
+  grid-row: 2;
+  grid-column: 2 / 4;
+  min-width: 0;
+  padding-left: 1.2em;     /* hanging indent, as typed on author cards */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* On the card out front (or pulled up), the title is typed in full on the
+   ruled lines below the red rule. */
+.cc-slot:last-child .cc-title,
+.cc-card.is-out .cc-title,
+.cc-card:focus-visible .cc-title {
+  position: absolute;
+  grid-area: auto;  /* so it's placed against the card, not its grid cell */
+  top: calc(var(--strip) + 0.62rem);
+  left: calc(0.9rem + 3.8rem);
+  right: 0.9rem;
+  padding-left: 0;
+  white-space: normal;
+  line-height: 1.35rem;
+}
+
+.cc-stamp {
+  position: absolute;
+  right: 1rem;
+  bottom: 1.1rem;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid rgba(196, 48, 43, 0.75);
+  border-radius: 3px;
+  color: rgba(196, 48, 43, 0.8);
+  font-family: var(--cc-type);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+  opacity: 0.85;
+}
+
+.cc-hole {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  border-radius: 50%;
+  background: #6d4a22;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* the drawer's own front, under its cards */
+.cc-tray-front {
+  position: relative;
+  z-index: 11;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem -0.75rem 0;
+  padding: 0.85rem 0 0.75rem;
+  background: var(--grain), var(--cc-oak);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 1rem 1.2rem -0.7rem rgba(0, 0, 0, 0.45);
+}
+
+.cc-tray-front .cc-holder { min-width: 0; width: min(70%, 13rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-front,
+  .cc-card,
+  .cc-cabinet,
+  .cc-tray { transition: none; }
+}

@@ -1,0 +1,75 @@
+// Touch screens have no hover. On them, whatever is in the middle of the screen
+// gets the hover treatment instead: scroll, and things come alive as they pass.
+//
+// The rules:
+// - Only on touch screens: devices that say they can't hover or are finger-operated, or,
+//   since some phones answer that wrongly, from the moment a finger first touches the screen.
+// - "Rows" are things you scroll past down the page. The row nearest the middle of the
+//   screen is lit (everything in that row): the one covering the middle, or else the
+//   nearest one whose edge is within the middle 60%.
+// - "Runs" are things in a sideways scroller. While the scroller is on screen, the one
+//   nearest the middle of the screen, left to right, is lit.
+// - Lit things carry the class .is-lit, which the stylesheets treat exactly like :hover.
+(function () {
+  let on = false;
+  const start = () => {
+    if (on) return;
+    on = true;
+
+  const ROWS = '.words-log-link, .typed-sheet, .mx-card, .mx-feature, .rc-item, .pp-mount, .salon-item, .salon-frame, .note-card, .note-postcard';
+  const RUNS = '.reading-spine';
+
+  let lit = [];
+  const show = next => {
+    lit.forEach(el => { if (!next.includes(el)) el.classList.remove('is-lit'); });
+    next.forEach(el => el.classList.add('is-lit'));
+    lit = next;
+  };
+
+  const boxes = selector => Array.from(document.querySelectorAll(selector))
+    .map(el => ({ el, box: el.getBoundingClientRect() }))
+    .filter(({ box }) => box.width > 0 && box.height > 0);
+
+  const pick = () => {
+    const midX = window.innerWidth / 2;
+    const midY = window.innerHeight / 2;
+    const next = [];
+
+    // how far a thing is from the middle of the screen: nothing if it covers the middle
+    const away = box => (box.top <= midY && box.bottom >= midY ? 0 : Math.min(Math.abs(box.top - midY), Math.abs(box.bottom - midY)));
+    const rows = boxes(ROWS).map(item => ({ ...item, d: away(item.box) }));
+    if (rows.length) {
+      const nearest = rows.reduce((a, b) => (b.d < a.d ? b : a));
+      if (nearest.d < window.innerHeight * 0.3) {
+        rows.filter(item => Math.abs(item.box.top - nearest.box.top) < 4).forEach(item => next.push(item.el));
+      }
+    }
+
+    const runs = boxes(RUNS).filter(({ box }) => box.top < midY + window.innerHeight * 0.3 && box.bottom > midY - window.innerHeight * 0.3 && box.right > 0 && box.left < window.innerWidth);
+    if (runs.length) {
+      const x = item => item.box.left + item.box.width / 2;
+      next.push(runs.reduce((a, b) => (Math.abs(x(b) - midX) < Math.abs(x(a) - midX) ? b : a)).el);
+    }
+
+    show(next);
+  };
+
+  let waiting = false;
+  const later = () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; pick(); });
+  };
+
+  // capture: sideways scrollers don't pass their scroll events up the page
+  document.addEventListener('scroll', later, { passive: true, capture: true });
+  window.addEventListener('resize', later);
+  window.addEventListener('load', later);
+  // the page changes what it shows (filters, shelf/rolodex switch, a record moving to the banner)
+  document.addEventListener('click', () => setTimeout(pick, 400));
+  pick();
+  };
+
+  if (window.matchMedia('(hover: none), (pointer: coarse)').matches) start();
+  else document.addEventListener('touchstart', start, { passive: true, once: true });
+})();

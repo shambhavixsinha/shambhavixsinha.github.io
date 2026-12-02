@@ -1,0 +1,304 @@
+/* Travel: one shop receipt per city, from the travel tab of the Google Doc.
+   Cream paper with soft creases, a big serif heading, columns of
+   "worth finding · qty · value", a sums block and a barcode.
+   Printed in black like the rest of the site; on hover the ink turns
+   receipt-blue, the way the site's images turn to colour. */
+
+.rc {
+  --rc-ink: #161616;
+  --rc-paper: #fbf8f0;
+  --rc-muted: #5f5f5f;
+  --rc-mono: "Courier Prime", "Courier New", ui-monospace, monospace;
+  width: min(100%, 62rem);
+  margin: clamp(0.5rem, 2vw, 1.5rem) auto clamp(3rem, 7vw, 5rem);
+}
+
+.rc-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: clamp(2.25rem, 5vw, 3.5rem) clamp(1.75rem, 4vw, 3rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the shadow lives on the wrapper because the paper edge is a clip-path */
+.rc-item {
+  justify-self: center;
+  width: min(100%, 27rem);
+  rotate: var(--tilt, 0deg);
+  filter: drop-shadow(0 1rem 1.2rem rgba(0, 0, 0, 0.14)) drop-shadow(0 0.15rem 0.2rem rgba(0, 0, 0, 0.08));
+  transition: rotate 0.35s ease, translate 0.35s ease;
+}
+
+.rc-item:hover,
+.rc-item.is-lit,
+.rc-item:focus-within {
+  rotate: 0deg;
+  translate: 0 -4px;
+  --rc-ink: #1d3c6e;
+  --rc-muted: #4f6587;
+}
+
+.rc-receipt {
+  position: relative;
+  padding: 2.4rem clamp(1.4rem, 4vw, 2.1rem) 2.2rem;
+  color: var(--rc-ink);
+  /* soft creases and uneven light, like paper that's been in a pocket */
+  background:
+    linear-gradient(97deg, transparent 0 31%, rgba(0, 0, 0, 0.035) 31.4%, rgba(255, 255, 255, 0.5) 32.2%, transparent 34%),
+    linear-gradient(176deg, transparent 0 46%, rgba(0, 0, 0, 0.03) 46.5%, rgba(255, 255, 255, 0.55) 47.3%, transparent 49%),
+    linear-gradient(84deg, transparent 0 72%, rgba(0, 0, 0, 0.025) 72.4%, rgba(255, 255, 255, 0.4) 73%, transparent 75%),
+    radial-gradient(120% 70% at 20% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(0, 0, 0, 0.045), transparent 70%),
+    var(--rc-paper);
+  clip-path: var(--clip, none);
+  transition: color 0.4s ease;
+}
+
+.rc-receipt * { transition: color 0.4s ease, border-color 0.4s ease, fill 0.4s ease; }
+
+.rc-receipt p { margin: 0; }
+
+.rc-mono {
+  font-family: var(--rc-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- heading ---------- */
+
+.rc-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  margin-bottom: 1.1rem;
+  text-align: center;
+}
+
+.rc-kicker {
+  font-size: 0.72rem;
+  color: var(--rc-muted);
+}
+
+.rc-city {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(2.6rem, 6vw, 3.4rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--rc-ink);
+  overflow-wrap: anywhere;
+}
+
+.rc-blurb {
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 1.6rem;
+  text-align: center;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* ---------- columns + line items ---------- */
+
+.rc-cols,
+.rc-line {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr) 2.6rem 4.6rem;
+  column-gap: 0.5rem;
+  align-items: baseline;
+}
+
+.rc-cols {
+  padding-bottom: 0.45rem;
+  border-bottom: 2px dotted var(--rc-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.rc-cols span:first-child { grid-column: 1 / 3; }
+.rc-cols span:nth-child(2) { text-align: center; }
+.rc-cols span:last-child { text-align: right; }
+
+.rc-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-line {
+  padding: 0.85rem 0;
+  border-bottom: 2px dotted rgba(22, 22, 22, 0.35);
+  border-bottom-color: color-mix(in srgb, var(--rc-ink) 40%, transparent);
+}
+
+.rc-num {
+  font-size: 0.7rem;
+  color: var(--rc-muted);
+}
+
+.rc-spot {
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.rc-qty {
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.rc-price {
+  display: grid;
+  justify-items: end;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.rc-price s {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--rc-muted);
+}
+
+/* "2 × $4.50" under a line's amount */
+.rc-price small {
+  font-size: 0.62rem;
+  font-weight: 400;
+  color: var(--rc-muted);
+}
+
+.rc-none {
+  padding: 0.9rem 0;
+  border-bottom: 2px dotted color-mix(in srgb, var(--rc-ink) 40%, transparent);
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-style: italic;
+  color: var(--rc-muted);
+}
+
+/* ---------- sums ---------- */
+
+.rc-sums {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1.3rem 0 0;
+  padding-bottom: 1.1rem;
+  border-bottom: 2px dotted var(--rc-ink);
+  font-size: 0.78rem;
+}
+
+.rc-sums div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.rc-sums dt,
+.rc-sums dd { margin: 0; }
+
+.rc-sums dd { text-align: right; }
+
+.rc-sums .rc-total {
+  margin-top: 0.7rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* how it was paid, under the total */
+.rc-sums .rc-paid {
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  color: var(--rc-muted);
+}
+
+/* an ink stamp under the sums, on some receipts */
+.rc-stamp {
+  display: block;
+  width: fit-content;
+  margin: 1rem auto 0.1rem;
+  padding: 0.2rem 0.7rem 0.1rem;
+  border: 3px double var(--rc-ink);
+  border-radius: 4px;
+  color: var(--rc-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  opacity: 0.38;
+  rotate: -6deg;
+}
+
+/* ---------- date row, barcode, footer ---------- */
+
+.rc-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem !important;
+  font-size: 0.72rem;
+}
+
+.rc-barcode {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 82%;
+  margin: 1.6rem auto 0;
+}
+
+.rc-barcode svg {
+  width: 100%;
+  height: 3.4rem;
+  fill: var(--rc-ink);
+}
+
+/* text set into the bottom of the bars, like the reference */
+.rc-barcode span {
+  position: absolute;
+  bottom: -0.15rem;
+  max-width: 88%;
+  padding: 0.05rem 0.45rem 0;
+  background: var(--rc-paper);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rc-foot {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: 1.3rem;
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+.rc-foot strong { font-size: 0.8rem; }
+
+.rc-empty {
+  padding: 2rem 0;
+  text-align: center;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-style: italic;
+  color: #707070;
+}
+
+@media (max-width: 680px) {
+  .rc-item { rotate: 0deg; }
+  .rc-cols,
+  .rc-line { grid-template-columns: 1.6rem minmax(0, 1fr) 2rem 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-item,
+  .rc-receipt,
+  .rc-receipt * { transition: none; }
+}

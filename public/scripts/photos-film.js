@@ -15,6 +15,8 @@
   const filmViewports = Array.from(gallery.querySelectorAll(".film-film-viewport"));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const transitionDuration = reduceMotion ? 30 : 760;
+  const pad2 = (value) => String(value).padStart(2, "0");
+  const stripUpdaters = new Map();
   const activeRolls = new Set();
   const panelTimers = new Map();
   let returnFocus = null;
@@ -51,7 +53,7 @@
     trigger.setAttribute("aria-selected", String(selected));
     trigger.setAttribute("aria-label", `${selected ? "Close" : "Open"} ${trigger.dataset.rollTitle || "photo"} roll`);
     const action = getAction(trigger);
-    if (action) action.textContent = selected ? "Unrolled" : "Unroll";
+    if (action) action.textContent = selected ? "On the table" : "Unroll";
   };
 
   const updateStatus = () => {
@@ -94,29 +96,58 @@
     panel.hidden = false;
     panel.classList.remove("is-retracting");
     panel.classList.add("is-active");
-    const strip = panel.querySelector(".film-strip-horizontal");
-    strip?.scrollTo({ left: 0, behavior: "auto" });
-    window.requestAnimationFrame(() => panel.classList.add("is-unrolling"));
+    const viewport = panel.querySelector("[data-film-viewport]");
+    if (viewport) viewport.scrollLeft = 0;
+    window.requestAnimationFrame(() => {
+      panel.classList.add("is-unrolling");
+      stripUpdaters.get(panel)?.();
+    });
   };
 
-  const toggleRoll = (index, moveFocus = false) => {
+  let pendingReveal = null;
+
+  // One roll on the table at a time: choosing another roll rewinds the open
+  // one first, then unrolls the new one.
+  const toggleRoll = (index, moveFocus = false, { scroll = true } = {}) => {
     const trigger = rollTriggers[index];
     const panel = rollPanels[index];
     if (!trigger || !panel) return;
+
+    if (pendingReveal) {
+      window.clearTimeout(pendingReveal);
+      pendingReveal = null;
+    }
 
     if (activeRolls.has(index)) {
       activeRolls.delete(index);
       setTriggerState(index, false);
       retractPanel(panel);
     } else {
+      const others = Array.from(activeRolls);
+      others.forEach((other) => {
+        activeRolls.delete(other);
+        setTriggerState(other, false);
+        retractPanel(rollPanels[other]);
+      });
       activeRolls.add(index);
       setTriggerState(index, true);
-      revealPanel(panel);
+      const reveal = () => {
+        pendingReveal = null;
+        rollPanels.forEach((item) => { if (item !== panel && !item.hidden) hidePanel(item); });
+        revealPanel(panel);
+        if (scroll) {
+          window.requestAnimationFrame(() => {
+            const top = panel.getBoundingClientRect().top;
+            if (top > window.innerHeight * 0.55 || top < 0) {
+              panel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+            }
+          });
+        }
+      };
+      if (others.length) pendingReveal = window.setTimeout(reveal, transitionDuration);
+      else reveal();
     }
 
-    rollTriggers.forEach((item) => {
-      item.tabIndex = 0;
-    });
     updateStatus();
     trigger.scrollIntoView({ block: "nearest", inline: "center" });
     if (moveFocus) trigger.focus({ preventScroll: true });
@@ -136,21 +167,30 @@
     if (!button || !viewerImage || !viewerTitle || !viewerCaption) return;
     viewerFrameIndex = index;
     viewerImage.src = button.getAttribute("data-image-src") || "";
+    if (!reduceMotion) {
+      viewerImage.classList.remove("is-developing");
+      void viewerImage.offsetWidth;
+      viewerImage.classList.add("is-developing");
+    }
     viewerImage.alt = button.getAttribute("data-image-alt") || "Selected photograph";
     viewerTitle.textContent = `${button.getAttribute("data-album-title") || "Photograph"} · ${button.getAttribute("data-frame-label") || "Frame"}`;
     viewerCaption.textContent = button.getAttribute("data-album-note") || "";
     updateViewerNavigation();
   };
 
+  // Frames open in the site-wide viewer (public/scripts/lightbox.js).
   const openViewer = (button) => {
-    if (!viewer || !viewerImage || !viewerTitle || !viewerCaption || button.dataset.state === "error") return;
-    viewerFrames = getPanelFrames(Number(button.dataset.filmRollIndex));
-    viewerFrameIndex = viewerFrames.indexOf(button);
-    if (viewerFrameIndex < 0) return;
-    returnFocus = button;
-    showViewerFrame(button, viewerFrameIndex);
-    if (!viewer.open) viewer.showModal();
-    window.requestAnimationFrame(() => viewerClose?.focus({ preventScroll: true }));
+    if (!window.siteLightbox || button.dataset.state === "error") return;
+    const frames = getPanelFrames(Number(button.dataset.filmRollIndex)).filter((frame) => frame.dataset.state !== "error");
+    const start = frames.indexOf(button);
+    if (start < 0) return;
+    window.siteLightbox.open(frames.map((frame) => ({
+      src: frame.getAttribute("data-image-src") || "",
+      alt: frame.getAttribute("data-image-alt") || "Photograph",
+      title: frame.getAttribute("data-album-title") || "Photograph",
+      meta: `frame ${frame.getAttribute("data-frame-label") || ""}`.trim(),
+      note: frame.getAttribute("data-album-note") || "",
+    })), start, button);
   };
 
   const stepViewer = (direction) => {
@@ -183,49 +223,102 @@
     button.addEventListener("click", () => openViewer(button));
   });
 
+  // Drag to wind the film. Mouse/pen only: touch uses native scrolling.
+  // Pointer capture starts only after real movement, so a plain click on a
+  // frame still opens the viewer.
   filmViewports.forEach((viewport) => {
-    let dragStartX = 0;
+    let startX = 0;
     let scrollStart = 0;
+    let pressed = false;
     let dragging = false;
     let suppressClick = false;
 
     viewport.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
-      // A photo is an explicit viewer control. Reserve its press for the button
-      // so a pointer capture on the draggable film never prevents that click.
-      if (event.target.closest("[data-film-frame]")) return;
-      dragStartX = event.clientX;
+      startX = event.clientX;
       scrollStart = viewport.scrollLeft;
-      dragging = true;
+      pressed = true;
+      dragging = false;
       suppressClick = false;
-      viewport.classList.add("is-dragging");
-      viewport.setPointerCapture?.(event.pointerId);
     });
     viewport.addEventListener("pointermove", (event) => {
+      if (!pressed) return;
+      const delta = event.clientX - startX;
+      if (!dragging && Math.abs(delta) > 6) {
+        dragging = true;
+        suppressClick = true;
+        viewport.classList.add("is-dragging");
+        viewport.setPointerCapture?.(event.pointerId);
+      }
       if (!dragging) return;
-      const delta = event.clientX - dragStartX;
-      if (Math.abs(delta) > 5) suppressClick = true;
+      event.preventDefault();
       viewport.scrollLeft = scrollStart - delta;
-      if (suppressClick) event.preventDefault();
     });
-    viewport.addEventListener("pointerup", (event) => {
-      if (!dragging) return;
+    const endDrag = (event) => {
+      if (!pressed) return;
+      pressed = false;
+      if (dragging) viewport.releasePointerCapture?.(event.pointerId);
       dragging = false;
       viewport.classList.remove("is-dragging");
-      viewport.releasePointerCapture?.(event.pointerId);
       if (suppressClick) window.setTimeout(() => { suppressClick = false; }, 0);
-    });
-    viewport.addEventListener("pointercancel", (event) => {
-      dragging = false;
-      viewport.classList.remove("is-dragging");
-      viewport.releasePointerCapture?.(event.pointerId);
-    });
+    };
+    viewport.addEventListener("pointerup", endDrag);
+    viewport.addEventListener("pointercancel", endDrag);
+    viewport.addEventListener("dragstart", (event) => event.preventDefault());
     viewport.addEventListener("click", (event) => {
       if (!suppressClick) return;
       event.preventDefault();
       event.stopPropagation();
       suppressClick = false;
     }, true);
+  });
+
+  // Counter, progress, arrows, and the coil that turns as the film moves.
+  rollPanels.forEach((panel) => {
+    const viewport = panel.querySelector("[data-film-viewport]");
+    if (!viewport) return;
+    const frames = Array.from(panel.querySelectorAll(".film-strip-horizontal li"));
+    const counter = panel.querySelector("[data-film-counter]");
+    const progress = panel.querySelector("[data-film-progress]");
+    const previous = panel.querySelector('[data-film-step="-1"]');
+    const next = panel.querySelector('[data-film-step="1"]');
+    const stepSize = () => (frames.length > 1 ? frames[1].offsetLeft - frames[0].offsetLeft : viewport.clientWidth * 0.8);
+    let queued = false;
+
+    const update = () => {
+      queued = false;
+      const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+      const x = viewport.scrollLeft;
+      const ratio = max > 0 ? Math.min(1, x / max) : 0;
+      const index = Math.round(ratio * (frames.length - 1));
+      if (counter) counter.textContent = pad2(index + 1);
+      progress?.style.setProperty("--film-progress", String(max > 0 ? ratio : 1));
+      if (previous) previous.disabled = x <= 2;
+      if (next) next.disabled = x >= max - 2;
+      viewport.dataset.atEnd = String(x >= max - 2);
+      panel.style.setProperty("--film-spin", `${(x * 0.6).toFixed(1)}deg`);
+    };
+    const queueUpdate = () => {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(update);
+    };
+    const step = (direction) => {
+      viewport.scrollBy({ left: direction * stepSize(), behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
+    viewport.addEventListener("scroll", queueUpdate, { passive: true });
+    window.addEventListener("resize", queueUpdate);
+    previous?.addEventListener("click", () => step(-1));
+    next?.addEventListener("click", () => step(1));
+    viewport.addEventListener("keydown", (event) => {
+      if (event.target !== viewport) return;
+      if (event.key === "ArrowRight") { event.preventDefault(); step(1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); step(-1); }
+    });
+    panel.querySelectorAll("img").forEach((image) => image.addEventListener("load", queueUpdate, { once: true }));
+    stripUpdaters.set(panel, update);
   });
 
   if (viewer && viewerClose) {
@@ -258,4 +351,6 @@
   });
   rollPanels.forEach(hidePanel);
   updateStatus();
+  // Open the first roll so the page shows photographs straight away.
+  if (rollTriggers.length) toggleRoll(0, false, { scroll: false });
 })();

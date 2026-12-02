@@ -1,0 +1,354 @@
+/* The site-wide image viewer (public/scripts/lightbox.js).
+   White paper, a print on a thin mat, black round controls: the same pieces
+   the rest of the site is built from. Photos show in full colour here. */
+
+html.lightbox-open { overflow: hidden; }
+
+.lightbox {
+  --lb-ink: #111;
+  --lb-paper: #f7f7f5;
+  --lb-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --lb-gap: clamp(0.9rem, 2vw, 1.3rem);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 3rem) clamp(1rem, 2.5vw, 1.6rem);
+  border: 0;
+  color: var(--lb-ink);
+  background:
+    radial-gradient(circle at 0 0, rgba(0, 0, 0, 0.09) 0.9px, transparent 1.2px) 0 0 / 7px 7px,
+    var(--lb-paper);
+  /* the dots fade out toward the middle so the picture sits on clean paper */
+  background-blend-mode: normal;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.lightbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 65% at 50% 48%, var(--lb-paper) 55%, rgba(247, 247, 245, 0) 100%);
+}
+
+.lightbox[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.lightbox.is-open { opacity: 1; }
+
+.lightbox::backdrop { background: transparent; }
+
+/* ---------- picture ---------- */
+
+.lightbox-figure {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--lb-gap);
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding-top: clamp(2.25rem, 4vw, 2.5rem); /* room for the close button */
+}
+
+.lightbox-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 4rem;
+}
+
+.lightbox-image {
+  display: block;
+  max-width: min(100%, 72rem);
+  /* lightbox.js measures the caption and controls and gives the picture the rest */
+  max-height: var(--lb-max, 68vh);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  padding: clamp(0.35rem, 0.8vw, 0.6rem);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 1.2rem 2.6rem -1rem rgba(0, 0, 0, 0.32),
+    0 0.3rem 0.8rem rgba(0, 0, 0, 0.08);
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 0.3s ease;
+}
+
+.lightbox.is-open .lightbox-stage.is-entering .lightbox-image {
+  animation: lightbox-in 0.42s var(--lb-ease) both;
+}
+
+.lightbox-stage[data-direction="next"].is-entering .lightbox-image { --lb-from: 1.4rem; }
+.lightbox-stage[data-direction="prev"].is-entering .lightbox-image { --lb-from: -1.4rem; }
+
+@keyframes lightbox-in {
+  from { opacity: 0; transform: translateX(var(--lb-from, 0)) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* while the next picture loads, a soft blank mat holds its place */
+.lightbox-stage.is-loading .lightbox-image { opacity: 0; }
+
+.lightbox-stage.is-loading::after {
+  content: "";
+  position: absolute;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.12);
+  border-top-color: var(--lb-ink);
+  animation: lightbox-spin 0.8s linear infinite;
+}
+
+@keyframes lightbox-spin { to { transform: rotate(360deg); } }
+
+.lightbox-error {
+  display: none;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  background: var(--lb-ink);
+  color: #fff;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.lightbox-stage.is-error .lightbox-image { display: none; }
+.lightbox-stage.is-error .lightbox-error { display: block; }
+
+/* ---------- caption ---------- */
+
+.lightbox-caption {
+  max-width: 38rem;
+  text-align: center;
+}
+
+.lightbox-caption p { margin: 0; }
+.lightbox-caption [hidden] { display: none; }
+
+.lightbox-title {
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+}
+
+.lightbox-meta {
+  margin-top: 0.35rem !important;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  color: #666;
+}
+
+.lightbox-note {
+  margin-top: 0.55rem !important;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(0.98rem, 1.4vw, 1.08rem);
+  font-style: italic;
+  line-height: 1.45;
+  color: #333;
+}
+
+.lightbox-detail {
+  margin-top: 0.45rem !important;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a8a8a;
+}
+
+/* ---------- controls ---------- */
+
+.lightbox-close {
+  position: absolute;
+  z-index: 2;
+  top: clamp(0.9rem, 2.4vw, 1.5rem);
+  right: clamp(0.9rem, 2.4vw, 1.5rem);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lb-ink);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.lightbox-close svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.lightbox-close:hover { transform: rotate(90deg); }
+
+.lightbox-controls {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lightbox-controls[hidden] { display: none; }
+
+.lightbox-round {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lb-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 0.35rem 0.8rem rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.lightbox-round:hover:not(:disabled) { transform: translateY(-2px); }
+.lightbox-round:disabled { opacity: 0.2; cursor: default; box-shadow: none; }
+
+.lightbox-count {
+  min-width: 4.6rem;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  background: var(--lb-ink);
+  color: #fff;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lightbox-close:focus-visible,
+.lightbox-round:focus-visible {
+  outline: 2px solid var(--lb-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .lightbox-figure { padding-top: 3rem; }
+  .lightbox-note { font-size: 0.95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox,
+  .lightbox-image,
+  .lightbox-close { transition: none; }
+  .lightbox-stage.is-loading::after { animation-duration: 2s; }
+}
+
+/* ---------- a paper's title page ---------- */
+
+.lightbox-page {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.9rem;
+  width: min(100%, calc(var(--lb-max, 68vh) * 0.77));
+  aspect-ratio: 8.5 / 11;
+  max-height: var(--lb-max, 68vh);
+  padding: 9% 10%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 1.2rem 2.6rem -1rem rgba(0, 0, 0, 0.32);
+  text-align: center;
+  color: #111;
+  overflow: hidden;
+}
+
+.lightbox-page[hidden] { display: none; }
+.lightbox-image[hidden] { display: none; }
+
+.lightbox-page-venue {
+  margin: 0;
+  font-family: "Courier Prime", "Courier New", monospace;
+  font-size: clamp(0.55rem, 1.2vh, 0.75rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #666;
+}
+
+.lightbox-page-title {
+  margin: 1.2rem 0 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(1.1rem, 3.4vh, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.lightbox-page-by {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(0.8rem, 1.9vh, 1.05rem);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.lightbox-page hr {
+  width: 30%;
+  margin: 0.4rem 0;
+  border: 0;
+  border-top: 1px solid #111;
+}
+
+.lightbox-page-abstract {
+  margin: 0;
+  font-size: clamp(0.55rem, 1.2vh, 0.72rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lightbox-page-lines {
+  display: grid;
+  gap: 0.55rem;
+  width: 86%;
+}
+
+.lightbox-page-lines span {
+  height: 0.32rem;
+  background: #e4e3df;
+}
+
+.lightbox-page-lines span:last-child { width: 55%; }
+
+.lightbox-link {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: var(--lb-ink);
+  font-size: 0.86rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.lightbox-link[hidden] { display: none; }

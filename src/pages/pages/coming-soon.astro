@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import "../../../tokens.css";
+import "../../styles/contact.css";
+import "../../styles/coming-soon.css";
+---
+
+<BaseLayout title="coming soon. shambhavi sinha." bodyClass="page-body">
+  <main class="page-shell standard-page-shell">
+    <SiteHeader />
+
+    <section class="soon" aria-labelledby="soon-title">
+      <div class="soon-card">
+        <span class="soon-tape" aria-hidden="true"></span>
+        <p class="soon-label">in progress</p>
+        <h1 id="soon-title" class="soon-title">coming soon ✿</h1>
+        <p class="soon-text">this room is still being put together. check back in a little while!</p>
+        <a class="soon-back" href="/">← back to the homepage</a>
+      </div>
+    </section>
+
+    <SiteFooter />
+  </main>
+</BaseLayout>

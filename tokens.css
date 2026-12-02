@@ -5,8 +5,8 @@
   --color-contact-muted: oklch(39% 0.011 66);
   --color-contact-rule: oklch(52% 0.012 66);
   --color-contact-focus: oklch(46% 0.13 264);
-  --font-contact-display: Arial, Helvetica, sans-serif;
-  --font-contact-body: "EB Garamond", Garamond, serif;
+  --font-contact-display: var(--heading-font);
+  --font-contact-body: var(--body-font);
   --space-contact-2xs: 0.25rem;
   --space-contact-xs: 0.5rem;
   --space-contact-sm: 0.75rem;
@@ -55,9 +55,9 @@
   --color-film-success: oklch(35% 0.1 150);
   --color-film-overlay: oklch(10% 0.008 67);
   --color-film-muted: oklch(35% 0.018 72);
-  --font-film-display: Arial, Helvetica, sans-serif;
-  --font-film-body: "EB Garamond", Garamond, serif;
-  --font-film-label: "EB Garamond", Garamond, serif;
+  --font-film-display: var(--heading-font);
+  --font-film-body: var(--body-font);
+  --font-film-label: var(--body-font);
   --space-film-2xs: 0.25rem;
   --space-film-xs: 0.5rem;
   --space-film-sm: 0.75rem;
@@ -114,8 +114,8 @@
   --color-about-rule: var(--line);
   --color-about-signal: oklch(45% 0.19 264);
   --color-about-focus: oklch(45% 0.19 264);
-  --font-about-display: Arial, Helvetica, sans-serif;
-  --font-about-body: Arial, Helvetica, sans-serif;
+  --font-about-display: var(--heading-font);
+  --font-about-body: var(--body-font);
   --space-about-2xs: 0.25rem;
   --space-about-xs: 0.5rem;
   --space-about-sm: 0.75rem;
@@ -132,5 +132,25 @@
   --ease-about-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-about-short: 180ms;
   --rule-about-thin: 1px;
+
+  --color-postcards-paper: var(--paper);
+  --color-postcards-ink: var(--ink);
+  --color-postcards-muted: var(--muted);
+  --color-postcards-rule: var(--line);
+  --color-postcards-signal: var(--link);
+  --color-postcards-focus: var(--link);
+  --font-postcards-display: var(--heading-font);
+  --font-postcards-body: var(--body-font);
+  --space-postcards-xs: 0.5rem;
+  --space-postcards-sm: 0.75rem;
+  --space-postcards-md: 1rem;
+  --space-postcards-lg: 1.5rem;
+  --space-postcards-xl: 2.5rem;
+  --space-postcards-2xl: 4rem;
+  --text-postcards-xs: 0.75rem;
+  --text-postcards-sm: 0.875rem;
+  --text-postcards-display: clamp(3rem, 6vw, 5.75rem);
+  --dur-postcards-short: 180ms;
+  --ease-postcards-out: cubic-bezier(0.16, 1, 0.3, 1);
 
 }

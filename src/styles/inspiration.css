@@ -1,0 +1,88 @@
+/* /pages/inspiration: a short colophon in the about page's voice. */
+
+.inspo {
+  width: min(100%, 34rem);
+  margin: clamp(1rem, 3vw, 2rem) auto clamp(3rem, 7vw, 5rem);
+  display: grid;
+  gap: clamp(2.25rem, 5vw, 3rem);
+  color: #111;
+}
+
+.inspo-section {
+  display: grid;
+  justify-items: center;
+}
+
+.inspo-label {
+  width: fit-content;
+  margin: 0 0 1rem;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #111;
+  color: #f0f0f0;
+  font-family: var(--body-font);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+}
+
+.inspo-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(17, 17, 17, 0.15);
+}
+
+.inspo-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.15);
+}
+
+.inspo-name {
+  font-family: var(--heading-font);
+  font-size: 1.15rem;
+  color: #111;
+  text-decoration: none;
+}
+
+a.inspo-name span {
+  font-family: var(--body-font);
+  font-size: 0.8rem;
+}
+
+a.inspo-name:hover,
+a.inspo-name:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.inspo-note {
+  font-size: 0.85rem;
+  color: #666;
+  text-align: right;
+}
+
+.inspo-back {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.inspo-back a {
+  color: #111;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 34rem) {
+  .inspo-list li { flex-direction: column; }
+  .inspo-note { text-align: left; }
+}

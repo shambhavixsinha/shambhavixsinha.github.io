@@ -1,0 +1,236 @@
+/* Articles: a slowly turning circle of mineral specimens (cut-outs from
+   Sowerby's British Mineralogy), one per article. The page's title sits in the
+   middle; reach for a stone and its article is named there instead.
+   Stones are dark and colourless until you reach for one; then it takes its
+   real colour. The turning itself is driven from the page's script, which sets
+   --spin on each ring; a stone's place on its ring is --at. */
+
+.orbit-section { min-width: 0; }
+
+.orbit {
+  position: relative;
+  width: min(100%, 46rem);
+  aspect-ratio: 1;
+  margin: clamp(0.5rem, 2vw, 1.5rem) auto clamp(1.5rem, 4vw, 3rem);
+  container-type: inline-size;           /* so sizes inside can follow the circle's width (cqw) */
+}
+
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;                  /* only the stones themselves take the pointer */
+}
+
+/* radius of the ring, and the room each stone gets on it: never wider than
+   its share of the ring's circumference */
+.orbit-ring--outer {
+  --radius: 39cqw;
+  --stone: min(10.5rem, 20cqw, calc(39cqw * 6.283 / var(--n) * 0.84));
+}
+
+.orbit-ring--inner {
+  --radius: 22.5cqw;
+  --stone: min(7.5rem, 13cqw, calc(22.5cqw * 6.283 / var(--n) * 0.84));
+}
+
+/* two rings: both a little smaller, so they don't touch */
+.orbit--double .orbit-ring--outer {
+  --radius: 41cqw;
+  --stone: min(9rem, 16cqw, calc(41cqw * 6.283 / var(--n) * 0.84));
+}
+
+.orbit--double .orbit-ring--inner {
+  --radius: 25cqw;
+  --stone: min(6.5rem, 11.5cqw, calc(25cqw * 6.283 / var(--n) * 0.84));
+}
+
+.orbit-stone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--stone);
+  height: var(--stone);
+  margin: calc(var(--stone) / -2) 0 0 calc(var(--stone) / -2);
+  /* out to its place on the ring, then turned back so the stone stays upright */
+  transform:
+    rotate(calc(var(--at) + var(--spin, 0deg)))
+    translateY(calc(var(--radius) * -1))
+    rotate(calc((var(--at) + var(--spin, 0deg)) * -1));
+}
+
+.orbit-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.orbit-link img,
+.orbit-pebble {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: var(--size, 92%);
+  max-height: var(--size, 92%);
+  rotate: var(--turn, 0deg);
+  /* at rest: no colour, and a shade darker */
+  filter: grayscale(1) brightness(0.72) contrast(1.08) drop-shadow(0 0.5rem 0.45rem rgba(0, 0, 0, 0.26));
+  transition: filter 0.35s ease, scale 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), rotate 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* a plain pebble stands in if a mineral couldn't be fetched */
+.orbit-pebble {
+  width: 70%;
+  height: 58%;
+  border-radius: 46% 54% 52% 48% / 58% 50% 50% 42%;
+  background: radial-gradient(circle at 35% 30%, #bdbdbd, #7d7d7d 70%, #5c5c5c);
+}
+
+/* reached for (pointer, keyboard, or tapped): its real colour */
+.orbit-link:hover img,
+.orbit-link:focus-visible img,
+.orbit-link.is-shown img,
+.orbit-link:hover .orbit-pebble,
+.orbit-link:focus-visible .orbit-pebble,
+.orbit-link.is-shown .orbit-pebble {
+  filter: grayscale(0) brightness(1) contrast(1) drop-shadow(0 0.8rem 0.7rem rgba(0, 0, 0, 0.26));
+}
+
+.orbit-link:hover img,
+.orbit-link:focus-visible img {
+  scale: 1.1;
+  rotate: 0deg;
+}
+
+.orbit-link:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+/* ---------- the middle: the page title, or the article a stone stands for ---------- */
+
+.orbit-home {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  width: 50cqw;
+  text-align: center;
+  translate: -50% -50%;
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+.orbit--double .orbit-home { width: 30cqw; gap: 0.5rem; }
+
+.orbit-home-title {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(2.4rem, 11cqw, 5.2rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.orbit--double .orbit-home-title { font-size: clamp(1.7rem, 7cqw, 3.2rem); }
+
+.orbit-home-lede {
+  max-width: 17rem;
+  margin: 0;
+  color: var(--muted, #555);
+  font-size: clamp(0.82rem, 2.3cqw, 1.06rem);
+  line-height: 1.6;
+}
+
+.orbit.is-reading .orbit-home { opacity: 0; visibility: hidden; }
+
+.orbit-centre {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  width: 50cqw;
+  color: #111;
+  text-align: center;
+  text-decoration: none;
+  translate: -50% -50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.orbit.is-reading .orbit-centre { opacity: 1; visibility: visible; }
+
+.orbit--double .orbit-centre { width: 30cqw; }
+
+.orbit-centre.is-fresh { animation: orbit-arrive 0.4s ease both; }
+
+@keyframes orbit-arrive {
+  from { opacity: 0; transform: translateY(0.35rem); }
+  to { opacity: 1; transform: none; }
+}
+
+.orbit-source {
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(0.8rem, 2.2cqw, 0.95rem);
+  font-style: italic;
+  color: #555;
+}
+
+.orbit-title {
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(1.02rem, 4.1cqw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.orbit--double .orbit-title { font-size: clamp(0.95rem, 2.6cqw, 1.25rem); }
+
+.orbit-byline {
+  margin-top: 0.3rem;
+  font-size: clamp(0.6rem, 1.5cqw, 0.7rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.orbit-byline:empty,
+.orbit-source:empty { display: none; }
+
+.orbit-centre[href]:hover .orbit-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+/* a plain list, in case the script that turns the circle doesn't run */
+.orbit-list {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 34rem;
+  margin: 2rem auto 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  text-align: center;
+}
+
+.orbit-list a { color: #111; }
+.orbit.is-live ~ .orbit-list { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-link img,
+  .orbit-pebble { transition: none; }
+  .orbit-centre.is-fresh { animation: none; }
+  .orbit-home { transition: none; }
+}

@@ -1,0 +1,151 @@
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5
+ * genre: personal editorial · macrostructure: catalogue ledger · theme: site continuation
+ * checks: no invented research details, paper metadata is scannable, narrow screens collapse cleanly
+ */
+
+.research-log {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+  padding-block-start: var(--space-stories-lg);
+}
+
+.page-header--research {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
+  gap: var(--space-stories-xl);
+  align-items: end;
+}
+
+.page-header--research .page-title {
+  grid-column: 1;
+  margin: 0;
+}
+
+.page-header--research .page-lede {
+  grid-column: 2;
+  max-width: 32ch;
+  margin: 0;
+  text-align: right;
+}
+
+.research-log-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-stories-md);
+  margin-block-end: var(--space-stories-sm);
+  color: var(--color-stories-muted);
+  font-family: var(--font-stories-display);
+  font-size: var(--text-stories-xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.research-log-head p,
+.research-log-head span {
+  margin: 0;
+}
+
+.research-log-head span {
+  color: var(--color-stories-accent);
+}
+
+.research-log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: var(--rule-stories-thin) solid var(--color-stories-rule);
+}
+
+.research-paper {
+  display: grid;
+  grid-template-columns: minmax(2rem, 0.15fr) minmax(0, 1fr) auto;
+  gap: var(--space-stories-md);
+  align-items: start;
+  padding-block: var(--space-stories-xl);
+}
+
+.research-log-list li + li .research-paper {
+  border-block-start: var(--rule-stories-thin) solid var(--color-stories-rule);
+}
+
+.research-paper-index,
+.research-paper-meta {
+  color: var(--color-stories-muted);
+  font-family: var(--font-stories-display);
+  font-size: var(--text-stories-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.research-paper-index {
+  color: var(--color-stories-accent);
+}
+
+.research-paper-meta {
+  margin: 0 0 var(--space-stories-xs);
+}
+
+.research-paper h2 {
+  max-width: 24ch;
+  margin: 0;
+  font-family: var(--font-stories-display);
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+  overflow-wrap: anywhere;
+}
+
+.research-paper a {
+  color: var(--color-stories-accent);
+  font-family: var(--font-stories-display);
+  font-size: var(--text-stories-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.research-paper a:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-stories-xs);
+}
+
+.research-paper a:focus-visible {
+  outline: 2px solid var(--color-stories-focus);
+  outline-offset: var(--space-stories-xs);
+}
+
+.research-paper a:active {
+  transform: translateY(1px);
+}
+
+@media (max-width: 47.99rem) {
+  .page-header--research {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-stories-md);
+  }
+
+  .page-header--research .page-title,
+  .page-header--research .page-lede {
+    grid-column: 1;
+  }
+
+  .page-header--research .page-lede {
+    text-align: left;
+  }
+
+  .research-paper {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-stories-xs);
+  }
+
+  .research-paper h2 {
+    max-width: none;
+  }
+}

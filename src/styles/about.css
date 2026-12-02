@@ -1,7 +1,7 @@
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5
- * genre: personal editorial · macrostructure: Marquee Hero · theme: custom collage continuation
+ * genre: personal editorial · macrostructure: Split Studio · theme: site continuation
  * nav: N9 Edge-aligned minimal · footer: Ft6 Letter close · anchor hue: ultramarine
- * checks: supplied source layers aligned at rest, independently layered shallow parallax, keyboard-visible links
+ * checks: existing bird layers remain aligned at rest, the desktop split has equal visual weight, and narrow screens retain the original stacked reading flow
  */
 
 html:has(.about-page),
@@ -36,10 +36,6 @@ body:has(.about-page),
   --about-solid-y: 0px;
   --about-wordmark-x: 0px;
   --about-wordmark-y: 0px;
-  --about-background-x: 0px;
-  --about-background-y: 0px;
-  background: var(--color-about-paper);
-  border-block-end: var(--rule-about-thin) solid var(--color-about-ink);
 }
 
 .about-stage-art,
@@ -64,104 +60,59 @@ body:has(.about-page),
   user-select: none;
 }
 
-.about-stage-background {
-  z-index: 1;
-  transform: translate3d(var(--about-background-x), var(--about-background-y), 0) scale(1.012);
-  transition: transform var(--dur-about-short) var(--ease-about-out);
-}
-
 .about-stage-black-solid {
-  z-index: 2;
+  z-index: 1;
   transform: translate3d(var(--about-solid-x), var(--about-solid-y), 0);
   transition: transform var(--dur-about-short) var(--ease-about-out);
   will-change: transform;
 }
 
 .about-stage-bird-halftone {
-  z-index: 3;
+  z-index: 2;
   transform: translate3d(var(--about-bird-halftone-x), var(--about-bird-halftone-y), 0);
   transition: transform var(--dur-about-short) var(--ease-about-out);
   will-change: transform;
 }
 
 .about-stage-bird {
-  z-index: 4;
+  z-index: 3;
   transform: translate3d(var(--about-bird-x), var(--about-bird-y), 0);
   transition: transform var(--dur-about-short) var(--ease-about-out);
   will-change: transform;
 }
 
 .about-stage-wordmark {
-  z-index: 5;
+  z-index: 4;
   transform: translate3d(var(--about-wordmark-x), var(--about-wordmark-y), 0);
   transition: transform var(--dur-about-short) var(--ease-about-out);
 }
 
-.about-stage-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-about-md);
-  padding: var(--space-about-lg) var(--space-about-xl);
-  font-size: var(--text-about-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.about-stage > .contact-nav {
+  z-index: 5;
+  padding: 2rem clamp(1.25rem, 4vw, 4.5rem) var(--space-contact-md);
 }
 
-.about-stage-nav a,
-.about-stage-scroll,
 .about-profile-close a {
   color: inherit;
   text-decoration: none;
   transition: color var(--dur-about-short) var(--ease-about-out), transform var(--dur-about-short) var(--ease-about-out);
 }
 
-.about-stage-nav a:last-child,
-.about-stage-scroll,
 .about-profile-close a {
   color: var(--color-about-signal);
 }
 
-.about-stage-nav a:hover,
 .about-profile-close a:hover {
   transform: translateX(var(--space-about-2xs));
 }
 
-.about-stage-scroll:hover {
-  transform: translateY(var(--space-about-2xs));
-}
-
-.about-stage-nav a:focus-visible,
-.about-stage-scroll:focus-visible,
 .about-profile-close a:focus-visible {
   outline: 2px solid var(--color-about-focus);
   outline-offset: var(--space-about-2xs);
 }
 
-.about-stage-nav a:active,
-.about-stage-scroll:active,
 .about-profile-close a:active {
   transform: translateY(1px);
-}
-
-.about-stage-scroll {
-  position: absolute;
-  inset-inline-start: var(--space-about-xl);
-  inset-block-end: var(--space-about-lg);
-  display: inline-flex;
-  gap: var(--space-about-xs);
-  align-items: center;
-  padding-block: var(--space-about-xs);
-  font-size: var(--text-about-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.about-stage-scroll span {
-  font-size: var(--text-about-sm);
-  line-height: 1;
 }
 
 .about-profile-sr-only {
@@ -178,101 +129,79 @@ body:has(.about-page),
 
 .about-profile-information {
   position: relative;
-  width: min(100%, 72rem);
-  min-height: 100svh;
+  width: min(100%, var(--max-width));
   margin-inline: auto;
-  padding: var(--space-about-3xl) var(--space-about-md);
+  padding: var(--space-about-2xl) var(--space-about-md) var(--space-about-3xl);
 }
 
-.about-profile-information::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0 var(--space-about-md);
-  content: "";
-  pointer-events: none;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--color-about-rule) 0,
-    var(--color-about-rule) var(--rule-about-thin),
-    transparent var(--rule-about-thin),
-    transparent calc(100% / 12)
-  );
-  opacity: 0.42;
+.about-page-footer {
+  width: 100%;
+  padding: var(--space-about-lg) clamp(1.25rem, 4vw, 4.5rem) var(--space-about-xl);
+}
+
+.about-profile-motif {
+  width: clamp(5.5rem, 9vw, 7rem);
+  margin: 0 auto var(--space-about-lg);
+  line-height: 0;
+}
+
+.about-profile-motif img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .about-profile-intro {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-about-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-about-xs);
   padding-block-end: var(--space-about-2xl);
-}
-
-.about-profile-eyebrow {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--color-about-signal);
-  font-size: var(--text-about-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-align: center;
 }
 
 .about-profile-lede {
-  grid-column: 1 / span 8;
-  max-width: 23ch;
+  max-width: 38ch;
   margin: 0;
-  font-size: var(--text-about-lg);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 0.96;
+  font-size: var(--text-about-md);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
   overflow-wrap: anywhere;
 }
 
-.about-profile-intro > span {
-  grid-column: 11 / span 2;
-  align-self: end;
-  aspect-ratio: 1;
-  background: var(--color-about-signal);
-}
-
 .about-profile-ledger {
-  border-block: var(--rule-about-thin) solid var(--color-about-ink);
-}
-
-.about-profile-entry {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-about-md);
-  padding-block: var(--space-about-xl);
-}
-
-.about-profile-entry + .about-profile-entry {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-about-lg);
+  padding-block-start: var(--space-about-xl);
   border-block-start: var(--rule-about-thin) solid var(--color-about-rule);
 }
 
-.about-profile-entry > span {
-  grid-column: 1 / span 1;
-  color: var(--color-about-signal);
-  font-size: var(--text-about-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.about-profile-entry {
+  min-width: 0;
+}
+
+.about-profile-entry + .about-profile-entry {
+  padding-block-start: var(--space-about-lg);
+  border-block-start: var(--rule-about-thin) solid var(--color-about-rule);
 }
 
 .about-profile-entry > div {
   display: grid;
-  grid-column: 3 / span 8;
-  gap: var(--space-about-sm);
+  gap: var(--space-about-xs);
 }
 
 .about-profile-entry p {
-  max-width: 61ch;
+  max-width: 48ch;
   margin: 0;
-  font-size: var(--text-about-base);
-  line-height: 1.5;
+  font-size: var(--text-about-md);
+  line-height: 1.35;
 }
 
 .about-profile-entry p:first-child {
   color: var(--color-about-muted);
+  font-family: var(--font-about-display);
   font-size: var(--text-about-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -280,31 +209,31 @@ body:has(.about-page),
 }
 
 .about-profile-entry h2 {
-  max-width: 19ch;
+  max-width: 22ch;
   margin: 0;
   font-family: var(--font-about-display);
   font-size: var(--text-about-md);
   font-style: normal;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   line-height: 1;
   overflow-wrap: anywhere;
 }
 
 .about-profile-close {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-about-md);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: var(--space-about-lg);
   padding-block-start: var(--space-about-2xl);
 }
 
 .about-profile-close > p {
-  grid-column: 1 / span 5;
+  grid-column: 1;
   margin: 0;
   font-size: var(--text-about-md);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .about-profile-close > p span {
@@ -314,16 +243,17 @@ body:has(.about-page),
 }
 
 .about-profile-close > span {
-  grid-column: 7 / span 4;
-  align-self: end;
+  grid-column: 2;
+  align-self: start;
   color: var(--color-about-muted);
-  font-size: var(--text-about-sm);
-  line-height: 1.45;
+  font-size: var(--text-about-base);
+  line-height: 1.5;
 }
 
 .about-profile-close > a {
-  grid-column: 11 / span 2;
-  align-self: end;
+  grid-column: 2;
+  align-self: start;
+  margin-block-start: var(--space-about-sm);
   color: var(--color-about-signal);
   font-size: var(--text-about-xs);
   font-weight: 700;
@@ -332,45 +262,86 @@ body:has(.about-page),
   white-space: nowrap;
 }
 
-@media (max-width: 47.99rem) {
-  .about-stage-nav {
-    padding: var(--space-about-md) var(--space-about-sm);
+@media (min-width: 62rem) {
+  .about-profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 100svh;
   }
 
-  .about-stage-scroll {
-    inset-inline-start: var(--space-about-sm);
-    inset-block-end: var(--space-about-md);
+  .about-stage {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: 100svh;
+    height: 100svh;
+  }
+
+  .about-stage-art img {
+    object-fit: contain;
   }
 
   .about-profile-information {
-    padding: var(--space-about-2xl) var(--space-about-sm);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100svh;
+    margin: 0;
+    padding: clamp(var(--space-about-xl), 7vw, var(--space-about-3xl));
   }
 
-  .about-profile-information::before {
-    inset-inline: var(--space-about-sm);
+  .about-profile-information .about-profile-lede {
+    font-size: clamp(1.125rem, 1.45vw, 1.45rem);
+  }
+
+  .about-profile-information .about-profile-entry p {
+    font-size: var(--text-about-base);
+    line-height: 1.5;
+  }
+
+  .about-profile-information .about-profile-entry h2,
+  .about-profile-information .about-profile-close > p {
+    font-size: clamp(1.2rem, 1.55vw, 1.5rem);
+  }
+
+  .about-profile-information .about-profile-close > span {
+    font-size: var(--text-about-sm);
+  }
+
+  .about-profile-close {
+    margin-block-start: auto;
+    padding-block-start: var(--space-about-2xl);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .about-stage > .contact-nav {
+    padding: 1.5rem 0.875rem var(--space-contact-md);
+  }
+
+  .about-profile-information {
+    padding: var(--space-about-2xl) var(--space-about-md);
+  }
+
+  .about-profile-ledger,
+  .about-profile-close {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .about-profile-intro {
     padding-block-end: var(--space-about-xl);
   }
 
-  .about-profile-lede,
-  .about-profile-entry > div,
+  .about-profile-entry + .about-profile-entry {
+    padding-inline-start: 0;
+    padding-block-start: var(--space-about-lg);
+    border-inline-start: 0;
+    border-block-start: var(--rule-about-thin) solid var(--color-about-rule);
+  }
+
   .about-profile-close > p,
   .about-profile-close > span,
   .about-profile-close > a {
-    grid-column: 1 / -1;
-  }
-
-  .about-profile-intro > span {
-    grid-column: 11 / span 2;
-  }
-
-  .about-profile-entry {
-    gap: var(--space-about-sm);
-  }
-
-  .about-profile-entry > span {
     grid-column: 1 / -1;
   }
 
@@ -380,7 +351,6 @@ body:has(.about-page),
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about-stage-background,
   .about-stage-black-solid,
   .about-stage-bird-halftone,
   .about-stage-wordmark,
@@ -389,9 +359,386 @@ body:has(.about-page),
     transition: none;
   }
 
-  .about-stage-nav a,
-  .about-stage-scroll,
   .about-profile-close a {
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   About me — written like a short letter beside the bird.
+   Greeting in the homepage serif, a "currently" list, the homepage objects as
+   a little index of the site, and a way to say hello.
+   ========================================================================== */
+
+.about-me {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2.5rem, 5vw, 3.5rem);
+  color: #111;
+}
+
+.about-me-intro {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 34rem;
+}
+
+.about-me-greeting {
+  margin: 0 0 0.4rem;
+  font-family: var(--heading-font);
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.about-me-intro p {
+  margin: 0;
+  color: #333;
+  font-size: clamp(1.02rem, 1.25vw, 1.15rem);
+  line-height: 1.6;
+}
+
+.about-me-label {
+  justify-self: start;
+  width: fit-content;
+  margin: 0 0 1rem;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: #111;
+  color: #f0f0f0;
+  font-family: var(--body-font);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+}
+
+.about-me-block {
+  display: grid;
+  max-width: 34rem;
+}
+
+/* currently */
+.about-me-currently {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-me-currently li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(17, 17, 17, 0.14);
+  font-size: 1rem;
+}
+
+.about-me-currently li:last-child {
+  border-bottom: 1px solid rgba(17, 17, 17, 0.14);
+}
+
+.about-me-currently em,
+.about-me-currently a {
+  font-family: var(--heading-font);
+  font-size: 1.1rem;
+  font-style: italic;
+  color: #111;
+  text-decoration: none;
+}
+
+.about-me-currently a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* around the site: the homepage objects */
+.about-me-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-me-rooms a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0;
+  color: #111;
+  text-decoration: none;
+}
+
+.about-me-rooms img {
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: grayscale(1);
+  transition: filter 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.about-me-rooms span {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.about-me-rooms strong {
+  font-family: var(--heading-font);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.about-me-rooms small {
+  color: #666;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.about-me-rooms a:hover img,
+.about-me-rooms a:focus-visible img {
+  filter: grayscale(0);
+  transform: scale(1.12) rotate(-4deg);
+}
+
+.about-me-rooms a:hover strong {
+  font-style: italic;
+}
+
+/* say hello */
+.about-me-close {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.about-me-close > * {
+  margin: 0;
+}
+
+.about-me-email a {
+  font-family: var(--heading-font);
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  color: #111;
+  text-decoration: none;
+  border-bottom: 1px solid #111;
+  overflow-wrap: anywhere;
+}
+
+.about-me-elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+}
+
+.about-me-elsewhere a {
+  color: #111;
+  font-size: 0.9rem;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.about-me-elsewhere a:hover {
+  border-bottom-color: #111;
+}
+
+.about-me-signoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1rem;
+  margin-top: 0.75rem !important;
+  font-family: var(--heading-font);
+  font-size: 1.25rem;
+  font-style: italic;
+}
+
+.about-me-signoff span {
+  font-family: var(--body-font);
+  font-size: 0.85rem;
+  font-style: normal;
+  color: #555;
+}
+
+@media (max-width: 47.99rem) {
+  .about-me-rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* phones: show the whole bird artwork instead of a cropped corner of it */
+@media (max-width: 61.99rem) {
+  .about-stage {
+    min-height: 0;
+    height: auto;
+    aspect-ratio: auto;
+    padding-bottom: calc((100vw - 1rem) * 0.66);
+  }
+
+  .about-stage-art {
+    top: 4rem;
+  }
+
+  .about-stage-art img {
+    object-fit: contain;
+    object-position: center 60%;
+  }
+}
+
+/* past projects */
+.about-me-projects {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-me-projects li {
+  border-top: 1px solid rgba(17, 17, 17, 0.14);
+}
+
+.about-me-projects li:last-child {
+  border-bottom: 1px solid rgba(17, 17, 17, 0.14);
+}
+
+.about-me-project {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem 0;
+  color: #111;
+  text-decoration: none;
+}
+
+.about-me-project-year {
+  padding-top: 0.2rem;
+  color: #666;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-me-project-body {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.about-me-project-body strong {
+  font-family: var(--heading-font);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.about-me-project-body small {
+  color: #444;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+a.about-me-project:hover strong,
+a.about-me-project:focus-visible strong {
+  font-style: italic;
+}
+
+.about-me > .about-me-signoff {
+  margin-top: auto;
+}
+
+@media (max-width: 47.99rem) {
+  .about-me-project {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+}
+
+/* ==========================================================================
+   Centred: the greeting, paragraphs, labels and sign-off sit on the
+   column's centre line; the lists keep their rows so they stay easy to scan.
+   ========================================================================== */
+
+.about-me {
+  align-items: center;
+}
+
+.about-me > * {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.about-me-intro {
+  justify-items: center;
+  text-align: center;
+}
+
+.about-me-label {
+  justify-self: center;
+  margin-inline: auto;
+}
+
+.about-me-close {
+  justify-items: center;
+  text-align: center;
+}
+
+.about-me-elsewhere,
+.about-me-signoff {
+  justify-content: center;
+}
+
+.about-me-credits {
+  margin: -1.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.about-me-credits a {
+  color: #111;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.about-me-more {
+  margin: -1.25rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.about-me-more a {
+  color: #111;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+/* ==========================================================================
+   Side by side (wide screens): the greeting starts level with the top of the
+   "about me." artwork. The artwork is fitted inside the left half of the
+   window (object-fit: contain), so its height is the smaller of the window's
+   height and half the window's width divided by the image's proportions; it is
+   centred top to bottom, and its ink starts a known share of the way down.
+   --about-art-ratio and --about-art-ink are measured from the image when the
+   site builds.
+   ========================================================================== */
+@media (min-width: 62rem) {
+  .about-profile {
+    --about-art-h: min(100svh, calc(50vw / var(--about-art-ratio, 1.6)));
+    --about-art-top: calc((100svh - var(--about-art-h)) / 2 + var(--about-art-h) * var(--about-art-ink, 0.0644));
+  }
+
+  .about-profile-information {
+    /* less the small gap between the greeting's box and the tops of its letters */
+    padding-top: max(1.5rem, calc(var(--about-art-top) - clamp(2.6rem, 5vw, 4rem) * var(--about-greeting-rise, 0.14)));
   }
 }

@@ -1,0 +1,358 @@
+/* Music: one record on the turntable at the top, then the shelves.
+   Sleeves are black and white until you reach for one (the site's rule);
+   the record or CD slides out of its sleeve on hover and focus. */
+
+.mx {
+  --mx-ink: #111;
+  --mx-muted: #6b6b6b;
+  --mx-rule: rgba(17, 17, 17, 0.16);
+  --mx-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  width: 100%;
+  margin: clamp(0.5rem, 2vw, 1.5rem) 0 clamp(3rem, 7vw, 5rem);
+  color: var(--mx-ink);
+}
+
+.mx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mx-label {
+  display: inline-block;
+  margin: 0 0 1rem;
+  padding: 0.22rem 0.6rem;
+  background: var(--mx-ink);
+  color: #fff;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+
+/* ---------- records and CDs ----------
+   The record and CD styles are the originals in public/styles/site.css
+   (.music-record, .music-card-art--cd, .music-card-overlay): the vinyl peeks
+   out of its sleeve; the CD spins in its case. Here they're sized to sit in
+   the new grid, and the record's hover is replaced further down. */
+
+.mx .music-card {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  color: var(--mx-ink);
+  text-decoration: none;
+}
+
+/* sleeve takes ~60% of the column so the record has room to slide out */
+.mx .music-card-art-wrap {
+  display: block;
+  width: 60%;
+  margin-bottom: 0.9rem;
+}
+
+.mx .music-card--playlist .music-card-art-wrap { width: 78%; }
+
+/* centre label sized to the record, whatever the record's size */
+.mx .music-record::after { inset: 34%; }
+
+/* ---------- records: slide out and tip toward you ----------
+   Every vinyl record on the page, on the shelf and in the "on repeat" banner,
+   behaves the same way: black vinyl with the cover art as its centre label;
+   on hover it slides out of the sleeve and tips in 3D, and --tilt-x / --tilt-y
+   (set from the pointer in music.js) lean it a little more toward the cursor.
+   In the banner the record also stays out while its music plays. */
+
+.mx-shelf--albums .mx-card:hover,
+.mx-shelf--albums .mx-card.is-lit,
+.mx-shelf--albums .mx-card:focus-visible { position: relative; z-index: 2; }   /* the record may pass over its neighbour */
+
+.mx-shelf--albums .music-record,
+.mx-feature--vinyl .music-record {
+  --slide: 47%;                          /* how far out of the sleeve it comes */
+  transition:
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease,
+    filter 0.3s ease;
+}
+
+/* the banner's record is bigger and sits beside the title, so it comes out a little less */
+.mx-feature--vinyl .music-record { --slide: 30%; }
+
+/* the label: the cover art, with a spindle hole */
+.mx-shelf--albums .music-record::after,
+.mx-feature--vinyl .music-record::after {
+  inset: 31%;
+  background:
+    radial-gradient(circle closest-side, #efede7 0 7%, rgba(0, 0, 0, 0.55) 7.5% 9.5%, rgba(0, 0, 0, 0) 10%),
+    var(--album-label-image) center / cover no-repeat,
+    #d8bf81;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(17, 17, 17, 0.25);
+}
+
+.mx-shelf--albums .music-card:hover .music-record,
+.mx-shelf--albums .music-card.is-lit .music-record,
+.mx-shelf--albums .music-card:focus-visible .music-record,
+.mx-feature--vinyl:hover .music-record,
+.mx-feature--vinyl.is-lit .music-record,
+.mx-feature--vinyl .music-card:focus-visible .music-record,
+.mx-feature--vinyl.is-playing .music-record {
+  transform:
+    translateY(-50%) translateX(var(--slide))
+    perspective(46rem)
+    rotateX(calc(16deg + var(--tilt-x, 0deg)))
+    rotateY(calc(-22deg + var(--tilt-y, 0deg)))
+    rotate(-14deg);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 12px 0 18px rgba(255, 255, 255, 0.02),
+    1.2rem 1.6rem 2rem rgba(17, 17, 17, 0.28);
+}
+
+/* ---------- shelf → banner ----------
+   Clicking a card moves its record up into "on repeat" (music.js). These tune
+   the flight: the record that rises passes over the one going back down. */
+
+.mx li[hidden],
+.mx-shelf[hidden] { display: none; }
+
+.mx-feature-title:focus { outline: none; }
+
+::view-transition-group(mx-rising) { z-index: 2; animation-duration: 0.65s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-group(mx-returning) { z-index: 1; animation-duration: 0.65s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* while the featured mix plays, the CD keeps spinning */
+.mx-feature.is-playing .music-card-art--cd { animation: cdSpin 4.8s linear infinite; }
+.mx-feature:hover .music-card-art--cd, .mx-feature.is-lit .music-card-art--cd { animation: cdSpin 4.8s linear infinite; }
+.mx-feature.is-playing .music-card-art,
+.mx-feature:hover .music-card-art, .mx-feature.is-lit .music-card-art { filter: grayscale(0); }
+.mx-feature.is-playing .music-record,
+.mx-feature:hover .music-record, .mx-feature.is-lit .music-record { filter: grayscale(0); }
+
+/* ---------- on repeat ---------- */
+
+.mx-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5vw, 4rem);
+  padding-bottom: clamp(2.5rem, 6vw, 4rem);
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+  border-bottom: 1px solid var(--mx-rule);
+}
+
+.mx-feature-art { display: block; max-width: 32rem; }
+.mx-feature .music-card-art-wrap { width: 66%; margin: 0; }
+.mx-feature .music-card--playlist .music-card-art-wrap,
+.mx-feature-art.music-card--playlist .music-card-art-wrap { width: 82%; }
+
+.mx-feature-title {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.mx-feature-meta {
+  margin: 0.8rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--mx-muted);
+}
+
+.mx-feature-note {
+  max-width: 30rem;
+  margin: 1.1rem 0 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.12rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: #333;
+}
+
+.mx-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.4rem;
+  margin-top: 1.6rem;
+}
+
+.mx-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mx-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  box-shadow: 0 0.35rem 0.8rem rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease;
+}
+
+.mx-play span { font-size: 0.7rem; }
+.mx-play:hover { transform: translateY(-2px); }
+
+.mx-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  color: var(--mx-ink);
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.mx-player {
+  margin-top: 1.25rem;
+  max-width: 30rem;
+}
+
+.mx-player iframe {
+  display: block;
+  width: 100%;
+  height: 152px;
+  border: 0;
+  border-radius: 12px;
+}
+
+/* ---------- shelves ---------- */
+
+.mx-shelf + .mx-shelf { margin-top: clamp(2.75rem, 6vw, 4rem); }
+
+.mx-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: clamp(1.25rem, 3vw, 1.75rem);
+  border-bottom: 1px solid var(--mx-rule);
+}
+
+.mx-shelf-head h2 {
+  margin: 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.mx-shelf-head p {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--mx-muted);
+}
+
+.mx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: clamp(1.75rem, 3vw, 2.5rem) clamp(1.25rem, 2.5vw, 2rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+
+
+.mx-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-size: 1.12rem;
+  line-height: 1.2;
+  width: 100%;
+}
+
+.mx-card-meta {
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--mx-muted);
+  width: 100%;
+}
+
+.mx-card:focus-visible .music-card-art-wrap,
+.mx-play:focus-visible,
+.mx-open:focus-visible {
+  outline: 2px solid var(--mx-ink);
+  outline-offset: 4px;
+}
+
+.mx-card:hover .mx-card-title,
+.mx-card:focus-visible .mx-card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.mx-empty {
+  padding: 2rem 0;
+  font-family: var(--heading-font, "EB Garamond", Georgia, serif);
+  font-style: italic;
+  color: var(--mx-muted);
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 700px) {
+  .mx-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mx-feature-art { width: 92%; }
+
+  .mx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.6rem 1rem;
+  }
+
+  .mx-card-title { font-size: 1rem; width: 100%; }
+  .mx-card-meta { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mx .music-record,
+  .mx .music-card-art { transition: none; }
+  .mx .music-record { --tilt-x: 0deg !important; --tilt-y: 0deg !important; }
+  .mx .music-card-art--cd,
+  .mx .music-card-art-wrap::before,
+  .mx .music-card-art-wrap::after { animation: none !important; }
+}
+
+/* The cover fills the whole disc in the CD case. The disc in cd-cover.webp is
+   centred with a diameter of 82% of the case, so the art is sized a touch
+   larger (83%) to tuck under the rim, then zoomed slightly inside its circle
+   so thin white borders on a cover don't show as a gap. */
+.mx .music-card-art--cd {
+  top: 8.5%;
+  left: 8.5%;
+  width: 83%;
+  height: 83%;
+  border-radius: 0;
+  clip-path: circle(44.6% at 50% 50%);
+  scale: 1.12;
+}
+
+.mx .music-card--playlist .music-card-art-wrap::before {
+  top: 8.5%;
+  left: 8.5%;
+  width: 83%;
+  height: 83%;
+}

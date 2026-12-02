@@ -1,0 +1,465 @@
+/* Reading log as a rolodex. One card per book, typed and filed by author, on a
+   wheel between two black-and-brass side frames. The card being read leans
+   back at the top; cards already passed have flopped forward. Flipping a card
+   sends it over the top while the rest of the wheel turns a notch beneath it.
+   Black and white until you reach for it, like everything else on the site. */
+
+.rx {
+  --w: min(20rem, 52vw);                 /* card width */
+  --h: calc(var(--w) * 0.6);             /* card height */
+  --r: calc(var(--w) * 0.13);            /* hub radius */
+  --R: calc(var(--h) + var(--r));        /* wheel radius */
+  --F: calc((var(--R) + 1.1rem) / 0.645);/* side frame height (hub sits 28% down it) */
+  --D: calc(var(--F) * 0.909);           /* side frame depth */
+  --X: calc(var(--w) / 2 + 0.7rem);      /* side frames sit this far from the middle */
+  --G: calc(var(--R) + var(--w) * 0.17); /* radius of the glass cover (clears the letter tabs) */
+  --gx: calc(var(--w) / 2 + 0.36rem);    /* half the cover's width: just inside the frames */
+  --rx-type: "Courier Prime", "Courier New", ui-monospace, monospace;       /* the letter index and the counter */
+  --rx-card: "Cormorant Garamond", "EB Garamond", Garamond, Georgia, serif;  /* what's printed on the cards */
+  --brass: #c9a24a;
+  color: #161616;
+}
+
+.rx .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.rx-stage {
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+}
+
+/* ---------- the object ---------- */
+
+.rx-scene {
+  position: relative;
+  width: 100%;
+  height: calc(var(--G) + var(--F) * 0.645 + 6.4rem);
+  perspective: 1300px;
+  perspective-origin: 50% 32%;
+  filter: grayscale(1) contrast(1.04);
+  transition: filter 0.5s ease;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.rx-scene:hover,
+.rx:focus-within .rx-scene { filter: none; }
+.rx-scene.is-spinning { cursor: grabbing; }
+
+.rx-wheel,
+.rx-cards,
+.rx-knob {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--G) + 2.8rem);          /* the axle */
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.rx-wheel { transform: rotateX(-8deg) rotateY(-23deg); }
+.rx-cards,
+.rx-knob { left: 0; top: 0; }
+
+/* cards */
+.rx-card {
+  position: absolute;
+  left: calc(var(--w) / -2);
+  top: calc(var(--R) * -1);
+  width: var(--w);
+  height: var(--h);
+  transform-origin: 50% calc(100% + var(--r));
+  transform: rotateX(var(--a, 10deg));
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.34, 0.82, 0.38, 1.1);
+  will-change: transform;
+}
+
+.rx.is-setting .rx-card,
+.rx.is-setting .rx-knob i { transition: none !important; }
+
+.rx-face,
+.rx-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--paper, #fbf9f2);
+  box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rx-back { transform: rotateX(180deg); }
+
+/* light falls from the front: cards deeper in the wheel are darker */
+.rx-face::after,
+.rx-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #1a1206;
+  opacity: var(--shade, 0);
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.rx-tone-0 { --paper: #fbf9f2; }
+.rx-tone-1 { --paper: #f2ecdc; }
+.rx-tone-2 { --paper: #fffdf7; }
+.rx-tone-3 { --paper: #eae0c8; }
+.rx-card--guide { --paper: #dd9c50; }
+.rx-card--blank:nth-child(3n) { height: calc(var(--h) * 0.975); top: calc(var(--R) * -1 + var(--h) * 0.025); }
+
+/* letter tabs stand above the cards */
+.rx-tab {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: calc(var(--pos, 0) * 1%);
+  width: 18%;
+  height: calc(var(--w) * 0.07);
+  border-radius: 4px 4px 0 0;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
+  font-family: var(--rx-card);
+  font-size: calc(var(--w) * 0.058);
+  font-weight: 700;
+  line-height: calc(var(--w) * 0.072);
+  text-align: center;
+}
+
+.rx-back .rx-tab {
+  top: calc(100% - 1px);
+  bottom: auto;
+  border-radius: 0 0 4px 4px;
+}
+
+/* the printed card */
+.rx-card--card .rx-face {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 0 0.6rem;
+  padding: calc(var(--w) * 0.06) calc(var(--w) * 0.065);
+  font-family: var(--rx-card);
+  font-size: calc(var(--w) * 0.062);     /* Cormorant runs small, so it's set a size up */
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.rx-author {
+  min-width: 0;
+  padding-bottom: 0.3em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.rx-no { color: #6a6458; font-variant-numeric: lining-nums; }
+
+.rx-title {
+  grid-column: 1 / -1;
+  padding-top: 0.55em;
+  border-top: 1px solid rgba(196, 48, 43, 0.6);
+  color: inherit;
+  font-size: 1.14em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.rx-title { text-decoration: underline; text-underline-offset: 0.18em; }
+
+/* the book's description, from the doc, under its title */
+.rx-note {
+  grid-column: 1 / -1;
+  padding-top: 0.4em;
+  padding-bottom: calc(var(--w) * 0.05);     /* clear of the two slots */
+  color: #4d483e;
+  font-size: 0.76em;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+
+/* too long even at its smallest size: the last lines give way to "…" (the line count is set by the page's script) */
+.rx-note.is-cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* the two slots that clip a card onto the wheel */
+.rx-slots {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  height: calc(var(--w) * 0.045);
+  background:
+    radial-gradient(circle at 50% 0, #3a2b14 0 45%, transparent 47%) left / calc(var(--w) * 0.05) 100% no-repeat,
+    radial-gradient(circle at 50% 0, #3a2b14 0 45%, transparent 47%) right / calc(var(--w) * 0.05) 100% no-repeat;
+  opacity: 0.55;
+}
+
+/* ---------- the stand ---------- */
+
+.rx-frame {
+  position: absolute;
+  left: calc(var(--D) / -2);
+  top: calc(var(--F) * -0.2818);
+  width: var(--D);
+  height: var(--F);
+  transform-origin: 50% 28.18%;
+  pointer-events: none;
+}
+
+.rx-frame svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rx-frame--near { transform: translateX(var(--X)) rotateY(90deg); }
+.rx-frame--far { transform: translateX(calc(var(--X) * -1)) rotateY(90deg); }
+
+.rx-hub {
+  position: absolute;
+  left: calc(var(--X) * -1);
+  top: calc(var(--r) * -0.6);
+  width: calc(var(--X) * 2);
+  height: calc(var(--r) * 1.2);
+  border-radius: var(--r);
+  background: linear-gradient(180deg, #3a3a3a, #101010 60%, #262626);
+}
+
+.rx-bar {
+  position: absolute;
+  left: calc(var(--X) * -1 - 0.35rem);
+  top: calc(var(--F) * 0.645 - 1.15rem);
+  width: calc(var(--X) * 2 + 0.7rem);
+  height: 0.9rem;
+  border-radius: 0.45rem;
+  background: linear-gradient(180deg, #4a4a4a, #111 55%, #222);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+}
+
+.rx-bar--front { transform: translateZ(calc(var(--D) * 0.4)); }
+.rx-bar--back { transform: translateZ(calc(var(--D) * -0.4)); }
+
+.rx-ground {
+  position: absolute;
+  left: calc(var(--X) * -1 - 4rem);
+  top: calc(var(--D) * -0.5 - 3rem);
+  width: calc(var(--X) * 2 + 8rem);
+  height: calc(var(--D) + 6rem);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.12) 60%, transparent);
+  transform: translateY(calc(var(--F) * 0.645 + 0.2rem)) rotateX(90deg);
+  pointer-events: none;
+}
+
+/* ---------- the glass cover ----------
+   A smoked-glass hood, a slice of a drum that shares the wheel's axle: a
+   curved shell (flat strips, one every 10°) between two fan-shaped side panes
+   with a cream rim. It rests swung back behind the cards; --lid turns it. */
+
+.rx-glass {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--lid, 0deg));
+  transition: transform 1.15s cubic-bezier(0.3, 0.1, 0.2, 1);
+  pointer-events: none;
+}
+
+.rx.is-setting .rx-glass { transition: none; }
+
+.rx-glass i {
+  position: absolute;
+  left: calc(var(--gx) * -1);
+  top: calc(var(--G) * -0.0885);
+  width: calc(var(--gx) * 2);
+  height: calc(var(--G) * 0.177);        /* one 10° facet of the drum */
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14), transparent 10% 90%, rgba(255, 255, 255, 0.08)),
+    rgba(46, 26, 8, 0.56);
+  transform: rotateX(var(--t)) translateY(calc(var(--G) * -1)) rotateX(90deg);
+}
+
+/* a soft highlight where the light catches the curve */
+.rx-glass i:nth-child(3),
+.rx-glass i:nth-child(4) {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1) 30% 70%, rgba(255, 255, 255, 0.18)),
+    rgba(46, 26, 8, 0.46);
+}
+
+/* cream trim on the cover's leading and trailing edges */
+.rx-glass i:first-of-type { box-shadow: inset 0 0.28rem 0 #efe6c9; }
+.rx-glass i:last-of-type { box-shadow: inset 0 -0.28rem 0 #efe6c9; }
+
+.rx-pane {
+  position: absolute;
+  left: calc(var(--G) * -1);
+  top: calc(var(--G) * -1);
+  width: calc(var(--G) * 2);
+  height: calc(var(--G) * 2);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent 0 95.5%, #efe6c9 96% 99.4%, transparent 100%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.22), transparent 40%),
+    rgba(46, 26, 8, 0.5);
+  /* only the slice the shell covers: from 12° past the top round to 152° */
+  -webkit-mask: conic-gradient(from 12deg, #000 0 140deg, transparent 0);
+  mask: conic-gradient(from 12deg, #000 0 140deg, transparent 0);
+}
+
+.rx-pane--near { transform: translateX(var(--gx)) rotateY(90deg); }
+.rx-pane--far { transform: translateX(calc(var(--gx) * -1)) rotateY(90deg); }
+
+/* the knob: a stack of discs reads as a cylinder */
+.rx-knob i {
+  position: absolute;
+  left: calc(var(--r) * -1.15);
+  top: calc(var(--r) * -1.15);
+  width: calc(var(--r) * 2.3);
+  height: calc(var(--r) * 2.3);
+  border-radius: 50%;
+  background: #5a4630;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform: translateX(calc(var(--X) + 0.25rem + var(--k) * 0.16rem)) rotateY(90deg) rotate(var(--turn, 0deg));
+  transition: transform 0.52s cubic-bezier(0.3, 0.1, 0.3, 1);
+  transition-duration: inherit;
+}
+
+.rx-knob i:last-child {
+  background:
+    linear-gradient(90deg, transparent 47%, rgba(255, 255, 255, 0.5) 47% 53%, transparent 53%) top / 100% 30% no-repeat,
+    radial-gradient(circle at 38% 32%, #8a7252, #4a3824 70%);
+}
+
+/* ---------- the letter index, standing beside the wheel ---------- */
+
+.rx-desk {
+  position: relative;
+  width: 100%;
+}
+
+.rx-letters {
+  position: absolute;
+  top: 50%;
+  left: min(calc(50% + var(--X) + 5.4rem), calc(100% - 2.3rem));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.5rem 0;
+  list-style: none;
+  translate: 0 -50%;
+  touch-action: none;                  /* a finger on the index scrubs it, it doesn't scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ns-resize;
+}
+
+.rx-letters button {
+  position: relative;
+  display: block;
+  width: 2.3rem;
+  height: min(1.55rem, calc(24rem / var(--n, 13)));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8a8a8a;
+  font-family: var(--rx-type);
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: inherit;
+  /* the swell: --k runs from 0 (far from the pointer) to 1 (under it) */
+  translate: calc(var(--k, 0) * -0.75rem) 0;
+  transition: translate 0.14s ease-out, color 0.2s ease;
+}
+
+.rx-letters button span {
+  display: inline-block;
+  scale: calc(1 + var(--k, 0) * 0.95);
+  transition: scale 0.14s ease-out;
+}
+
+.rx-letters button.is-near,
+.rx-letters button:hover { color: #111; }
+
+.rx-letters button[aria-current="true"] { color: #111; font-weight: 700; }
+
+/* a tick beside the letter the wheel is on */
+.rx-letters button[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  right: -0.1rem;
+  top: 50%;
+  width: 0.4rem;
+  border-top: 2px solid #111;
+  translate: 0 -1px;
+}
+
+.rx-letters button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+/* who's filed under a letter: the homepage label, one author per line, beside it */
+.rx-letters button::after {
+  content: attr(data-authors);
+  position: absolute;
+  right: calc(100% + 0.55rem);
+  top: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: min(15rem, 62vw);
+  padding: 4px 9px;
+  border-radius: 3px;
+  background: #111;
+  color: #f0f0f0;
+  font-family: var(--body-font, Arial, sans-serif);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: lowercase;
+  white-space: pre-line;               /* one author per line */
+  opacity: 0;
+  pointer-events: none;
+  translate: 0.3rem -50%;
+  transition: opacity 0.15s ease, translate 0.2s ease;
+}
+
+.rx-letters button.is-near::after,
+.rx-letters button:focus-visible::after { opacity: 1; translate: 0 -50%; }
+
+/* Phones: the card is made as large as the screen allows and the stand is
+   turned less to the side, so the description can stay on the card and be read. */
+@media (max-width: 40rem) {
+  .rx { --w: min(20rem, 66vw); }
+  .rx-wheel { left: 45%; transform: rotateX(-8deg) rotateY(-12deg); }   /* nudged left, clear of the letters */
+
+  /* the letters stand over the edge of the stand here, so they get a paper backing */
+  .rx-letters {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-card,
+  .rx-glass,
+  .rx-knob i,
+  .rx-scene,
+  .rx-face::after,
+  .rx-back::after,
+  .rx-letters button,
+  .rx-letters button span,
+  .rx-letters button::after { transition: none !important; }
+}

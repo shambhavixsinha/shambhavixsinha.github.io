@@ -1,0 +1,340 @@
+/* Words — the homepage typewriter types out the latest piece on its sheet;
+   everything earlier is listed below by year, with typed dates and an ink
+   stamp for where it ran. */
+
+
+.typed {
+  --type: "Courier Prime", "Courier New", Courier, ui-monospace, monospace;
+  --sheet: #fbfaf6;
+  display: grid;
+  gap: clamp(3rem, 6vw, 4.5rem);
+  margin: clamp(1rem, 2vw, 1.5rem) 0 clamp(2.5rem, 5vw, 4rem);
+  color: #111;
+}
+
+/* ---- the machine ------------------------------------------------------ */
+
+.typed-machine {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 26rem);
+  aspect-ratio: 287 / 196;
+  margin-top: 17rem;
+}
+
+.typed-machine-body {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
+/* the sheet rises out of the platen; its foot hides behind the machine */
+.typed-sheet {
+  position: absolute;
+  z-index: 1;
+  left: 25%;
+  width: 54%;
+  bottom: 96%;
+  min-height: 16rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.3rem 1.2rem 1.4rem;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.03), transparent 12%),
+    var(--sheet);
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.08), 0 -0.4rem 1.4rem rgba(0, 0, 0, 0.08);
+  color: #111;
+  text-decoration: none;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.typed-sheet:hover,
+.typed-sheet.is-lit,
+.typed-sheet:focus-visible {
+  transform: translateY(-0.6rem);
+}
+
+.typed-sheet:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 4px;
+}
+
+.typed-sheet-head,
+.typed-sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--type);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: #555;
+  text-transform: lowercase;
+}
+
+.typed-sheet-title {
+  min-height: 3.6em;
+  font-family: var(--type);
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.typed-sheet-title.is-typing::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.05em;
+  background: #111;
+  vertical-align: -0.15em;
+  animation: typed-caret 0.9s steps(1) infinite;
+}
+
+.typed-sheet-foot {
+  margin-top: auto;
+  justify-content: flex-start;
+  color: #111;
+}
+
+@keyframes typed-caret {
+  50% { opacity: 0; }
+}
+
+/* ---- the earlier pieces: the chronology list ------------------------- */
+
+.words-log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(17, 17, 17, 0.14);
+}
+
+.words-log-row {
+  border-bottom: 1px solid rgba(17, 17, 17, 0.14);
+}
+
+.words-log-row--first:not(:first-child) {
+  border-top: 1px solid rgba(17, 17, 17, 0.55);
+  margin-top: -1px;
+}
+
+.words-log-link {
+  display: grid;
+  grid-template-columns: 7rem 6.5rem minmax(0, 1fr) 2.5rem;
+  gap: 1.5rem;
+  align-items: baseline;
+  padding: 1.9rem 0;
+  color: #111;
+  text-decoration: none;
+}
+
+.words-log-year {
+  font-family: var(--heading-font);
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* dates typed, like the sheet in the machine */
+.words-log-date {
+  font-family: var(--type);
+  font-size: 0.95rem;
+  color: #555;
+  text-transform: lowercase;
+}
+
+.words-log-main {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.words-log-title {
+  font-family: var(--heading-font);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.words-log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.9rem;
+  max-width: 62ch;
+  color: #777;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* the ink stamp from the typed pages */
+.words-log-stamp {
+  flex: none;
+  padding: 0.12rem 0.45rem;
+  border: 1.5px solid rgba(17, 17, 17, 0.6);
+  border-radius: 3px;
+  color: rgba(17, 17, 17, 0.7);
+  font-family: var(--body-font);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.words-log-arrow {
+  justify-self: end;
+  align-self: center;
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.words-log-link:hover .words-log-title,
+.words-log-link.is-lit .words-log-title,
+.words-log-link:focus-visible .words-log-title {
+  font-style: italic;
+  transform: translateX(0.3rem);
+}
+
+.words-log-link:hover .words-log-arrow,
+.words-log-link.is-lit .words-log-arrow,
+.words-log-link:focus-visible .words-log-arrow {
+  transform: translateX(0.4rem);
+}
+
+.words-log-link:hover .words-log-date,
+.words-log-link.is-lit .words-log-date {
+  color: #111;
+}
+
+.words-log-link:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 4px;
+}
+
+.typed-archive {
+  margin: -1.5rem 0 0;
+  text-align: right;
+  font-family: var(--type);
+}
+
+.typed-archive a {
+  color: #111;
+  font-size: 0.9rem;
+  text-decoration: none;
+  border-bottom: 1px solid #111;
+}
+
+.typed-empty {
+  font-family: var(--type);
+  color: #555;
+}
+
+@media (max-width: 47.99rem) {
+  .typed-machine {
+    width: min(100%, 21rem);
+    margin-top: 15rem;
+  }
+
+  .typed-sheet {
+    min-height: 14rem;
+    padding: 1rem 0.9rem 1.1rem;
+  }
+
+  .typed-sheet-title {
+    font-size: 1.02rem;
+  }
+
+  .words-log-link {
+    grid-template-columns: minmax(0, 1fr) 1.5rem;
+    gap: 0.35rem 1rem;
+    padding: 1.25rem 0;
+  }
+
+  .words-log-year:empty {
+    display: none;
+  }
+
+  .words-log-year,
+  .words-log-date,
+  .words-log-main {
+    grid-column: 1;
+  }
+
+  .words-log-year {
+    font-size: 1.4rem;
+  }
+
+  .words-log-arrow {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .typed-archive {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typed-sheet,
+  .words-log-title,
+  .words-log-arrow {
+    transition: none;
+  }
+}
+
+.typed-sheet-head span:last-child {
+  text-transform: none;
+}
+
+/* ---- side by side: machine on the left (stays in view), list on the right */
+.typed-desk {
+  display: grid;
+  gap: clamp(3rem, 6vw, 4.5rem);
+}
+
+@media (min-width: 64rem) {
+  .typed-desk {
+    grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(3rem, 5vw, 5rem);
+    align-items: start;
+  }
+
+  .typed-desk .typed-machine {
+    position: sticky;
+    top: 2rem;
+    width: 100%;
+    max-width: 24rem;
+    justify-self: start;
+    margin-top: 16rem;
+  }
+
+  .typed-desk .words-log-link {
+    grid-template-columns: 4.25rem 4.75rem minmax(0, 1fr) 1.75rem;
+    gap: 1.1rem;
+    padding: 1.5rem 0;
+  }
+
+  .typed-desk .words-log-year {
+    font-size: 1.5rem;
+  }
+
+  .typed-desk .words-log-title {
+    font-size: clamp(1.35rem, 1.9vw, 1.7rem);
+  }
+
+  .typed-desk .words-log-arrow {
+    font-size: 1.3rem;
+  }
+}

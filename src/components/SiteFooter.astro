@@ -1,0 +1,30 @@
+---
+import { homeObjects } from "../data/worlds";
+
+interface Props {
+  className?: string;
+}
+
+const { className = "" } = Astro.props;
+const current = Astro.url.pathname.split("/").filter(Boolean).pop() || "";
+// One object per page, in homepage order: the collage in miniature.
+const objects = homeObjects.filter((item, index, list) => list.findIndex((other) => other.slug === item.slug) === index);
+---
+
+<footer class:list={["contact-footer", "site-footer", className]}>
+  <nav class="site-footer-collage" aria-label="Other pages">
+    {
+      objects.map((object) => (
+        <a
+          href={`/pages/${object.slug}/`}
+          aria-current={object.slug === current ? "page" : undefined}
+          aria-label={object.label}
+          data-label={object.label}
+        >
+          <img src={`/layers/${object.slug === "about-me" ? "cat.webp" : object.image}`} alt="" loading="lazy" draggable="false" />
+        </a>
+      ))
+    }
+  </nav>
+  <span>© {new Date().getFullYear()} Shambhavi Sinha</span>
+</footer>
